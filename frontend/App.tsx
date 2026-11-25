@@ -13,6 +13,10 @@ import {
   View,
 } from 'react-native';
 import { getMe, login, logout, listDirectory } from './src/api/client';
+import {
+  canOpenAdministration,
+  canOpenTechnicalSupport,
+} from './src/features/auth/interface-profile';
 import { adaptDirectory, type Colaborador } from './src/features/directory/model';
 import DirectorioScreen from './src/screens/directorio.screen';
 import PerfilColaboradorScreen from './src/screens/perfil-colaborador.screen';
@@ -59,7 +63,7 @@ export default function App() {
   const syncInProgress = useRef(new Set<number>());
   const sessionRef = useRef<StoredSession | null>(null);
   const logoutInProgress = useRef(false);
-  const [panel, setPanel] = useState<'inicio' | 'directorio' | 'perfil' | 'noticias' | 'noticia' | 'mi-perfil' | 'mas'>('inicio');
+  const [panel, setPanel] = useState<'inicio' | 'directorio' | 'perfil' | 'noticias' | 'noticia' | 'mi-perfil' | 'mas' | 'administracion' | 'soporte-ti'>('inicio');
   const [directoryPeople, setDirectoryPeople] = useState<Colaborador[]>([]);
   const [directoryOrigin, setDirectoryOrigin] = useState<'api' | 'cache'>('cache');
   const [selectedPerson, setSelectedPerson] = useState<Colaborador | null>(null);
@@ -309,6 +313,30 @@ export default function App() {
               />
             ) : panel === 'noticia' && selectedNews ? (
               <DetalleNoticiaScreen noticia={selectedNews} onVolver={() => setPanel('noticias')} />
+            ) : panel === 'administracion' ? (
+              canOpenAdministration(session.user.role) ? (
+                <View style={styles.card}>
+                  <Text style={styles.sectionTitle}>Administración</Text>
+                  <Text style={styles.help}>
+                    Gestión de colaboradores, noticias y autorizaciones.
+                    Funciones pendientes de conexión.
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.warning}>Acceso no autorizado.</Text>
+              )
+            ) : panel === 'soporte-ti' ? (
+              canOpenTechnicalSupport(session.user.role) ? (
+                <View style={styles.card}>
+                  <Text style={styles.sectionTitle}>Soporte TI</Text>
+                  <Text style={styles.help}>
+                    Auditoría y diagnóstico técnico.
+                    Funciones pendientes de conexión.
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.warning}>Acceso no autorizado.</Text>
+              )
             ) : panel === 'mi-perfil' ? (
               <MiPerfilScreen
                 name={session.user.name}
@@ -334,6 +362,34 @@ export default function App() {
           />
         ) : session ? (
           <>
+            {canOpenAdministration(session.user.role) && (
+              <View style={styles.card}>
+                <Text style={styles.sectionTitle}>Administración</Text>
+                <TouchableOpacity
+                  style={styles.homeAction}
+                  onPress={() => setPanel('administracion')}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.homeActionText}>
+                    Abrir panel de Administración
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            {canOpenTechnicalSupport(session.user.role) && (
+              <View style={styles.card}>
+                <Text style={styles.sectionTitle}>Soporte TI</Text>
+                <TouchableOpacity
+                  style={styles.homeAction}
+                  onPress={() => setPanel('soporte-ti')}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.homeActionText}>
+                    Abrir panel de Soporte TI
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
             <View style={styles.card}>
               <Text style={styles.homeEyebrow}>INSTRUMENTOS Y EQUIPOS FALCÓN</Text>
               <Text style={styles.homeTitle}>Nuestra comunidad</Text>
