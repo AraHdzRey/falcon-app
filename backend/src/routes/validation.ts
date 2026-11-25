@@ -8,6 +8,7 @@ const FALCON_ROLES: ReadonlySet<string> = new Set([
   'administrador',
   'director',
   'auditor',
+  'ti',
 ]);
 
 export const readString = (

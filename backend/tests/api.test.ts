@@ -726,6 +726,30 @@ test('administración de quejas valida rol y permite cambio de estado', async ()
     .send({ statusCode: 'UNDER_REVIEW' })).status, 200);
 });
 
+test('TI tiene auditoria de solo lectura y no administra colaboradores ni noticias', async () => {
+  const { app, repository, tokens } = setup();
+  repository.sessionUser = { ...collaborator, role: 'ti' };
+
+  const token = tokens.sign({ userId: 10, tokenVersion: 0 });
+  const authorization = { Authorization: `Bearer ${token}` };
+
+  const audit = await request(app)
+    .get('/admin/audit?page=1&pageSize=10')
+    .set(authorization);
+  assert.equal(audit.status, 200);
+
+  const collaborators = await request(app)
+    .post('/admin/collaborators')
+    .set(authorization)
+    .send({});
+  assert.equal(collaborators.status, 403);
+
+  const news = await request(app)
+    .post('/news')
+    .set(authorization)
+    .send({ title: 'Prueba TI', body: 'Contenido sintetico' });
+  assert.equal(news.status, 403);
+});
 test('auditor puede consultar bitácora paginada y colaborador no', async () => {
   const { app, repository, tokens } = setup();
   const token = tokens.sign({ userId: 10, tokenVersion: 0 });

@@ -25,6 +25,7 @@ const ROLES: ReadonlySet<string> = new Set([
   'administrador',
   'director',
   'auditor',
+  'ti',
 ]);
 
 const DUMMY_HASH =

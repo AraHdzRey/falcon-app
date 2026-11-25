@@ -5,7 +5,8 @@ export type FalconRole =
   | 'editor_noticias'
   | 'administrador'
   | 'director'
-  | 'auditor';
+  | 'auditor'
+  | 'ti';
 
 export interface SessionUser {
   userId: number;

@@ -14,7 +14,7 @@ export const createAuditRouter = (
   router.get(
     '/admin/audit',
     requireAuth(authRepository, tokens),
-    requireRole('administrador', 'auditor'),
+    requireRole('administrador', 'auditor', 'ti'),
     async (req, res, next) => {
       const pagination = readPagination(req.query.page, req.query.pageSize);
       if (!pagination) {
