@@ -798,3 +798,108 @@ export const requestComplaintPdfTicket = async (
     downloadUrl: `${baseUrl}${body.downloadPath}`,
   };
 };
+
+export interface AuditEvent {
+  id: string;
+  event: string;
+  actorEmployeeNumber: string | null;
+  entity: string;
+  createdAt: string;
+}
+
+export interface AuditEventsPage {
+  items: AuditEvent[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export const fetchAuditEvents = async (
+  token: string,
+  page = 1,
+  pageSize = 10,
+): Promise<AuditEventsPage> => {
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    !Number.isInteger(pageSize) ||
+    pageSize < 1 ||
+    pageSize > 100
+  ) {
+    throw new Error('Paginación de auditoría inválida.');
+  }
+
+  const response = await apiFetch(
+    `${apiBaseUrl()}/admin/audit?page=${page}&pageSize=${pageSize}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error('La sesión ha expirado.');
+    }
+    if (response.status === 403) {
+      throw new Error('No tienes permisos para consultar la auditoría.');
+    }
+    throw new Error('No fue posible consultar la auditoría.');
+  }
+
+  const body: unknown = await readJson(response);
+
+  if (typeof body !== 'object' || body === null) {
+    throw new Error('Respuesta de auditoría inválida.');
+  }
+
+  const data = body as Record<string, unknown>;
+
+  if (
+    data.status !== 'ok' ||
+    !Array.isArray(data.items) ||
+    !Number.isSafeInteger(data.total) ||
+    (data.total as number) < 0 ||
+    data.page !== page ||
+    data.pageSize !== pageSize
+  ) {
+    throw new Error('Respuesta de auditoría inválida.');
+  }
+
+  const items: AuditEvent[] = data.items.map((raw: unknown) => {
+    if (typeof raw !== 'object' || raw === null) {
+      throw new Error('Evento de auditoría inválido.');
+    }
+
+    const item = raw as Record<string, unknown>;
+
+    if (
+      typeof item.id !== 'string' ||
+      typeof item.event !== 'string' ||
+      typeof item.entity !== 'string' ||
+      typeof item.createdAt !== 'string' ||
+      (
+        item.actorEmployeeNumber !== null &&
+        typeof item.actorEmployeeNumber !== 'string'
+      )
+    ) {
+      throw new Error('Evento de auditoría inválido.');
+    }
+
+    return {
+      id: item.id,
+      event: item.event,
+      entity: item.entity,
+      createdAt: item.createdAt,
+      actorEmployeeNumber: item.actorEmployeeNumber as string | null,
+    };
+  });
+
+  return {
+    items,
+    total: data.total as number,
+    page,
+    pageSize,
+  };
+};

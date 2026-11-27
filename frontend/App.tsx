@@ -34,6 +34,7 @@ import InicioScreen from './src/screens/inicio.screen';
 import MiPerfilScreen from './src/screens/mi-perfil.screen';
 import DetalleNoticiaScreen from './src/screens/detalle-noticia.screen';
 import FalconTeEscuchaScreen from './src/screens/falcon-te-escucha.screen';
+import SoporteTiScreen from './src/screens/soporte-ti.screen';
 import type { NewsItem , LocalDashboard } from './src/sync/types';
 import {
   cacheProfile,
@@ -445,13 +446,10 @@ export default function App() {
               )
             ) : panel === 'soporte-ti' ? (
               canOpenTechnicalSupport(session.user.role) ? (
-                <View style={styles.card}>
-                  <Text style={styles.sectionTitle}>Soporte TI</Text>
-                  <Text style={styles.help}>
-                    Auditoría y diagnóstico técnico.
-                    Funciones pendientes de conexión.
-                  </Text>
-                </View>
+                <SoporteTiScreen
+                  token={session.token}
+                  isOnline={hasConnection}
+                />
               ) : (
                 <Text style={styles.warning}>Acceso no autorizado.</Text>
               )
