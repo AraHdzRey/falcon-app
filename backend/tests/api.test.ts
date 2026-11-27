@@ -163,6 +163,7 @@ class FakeModulesRepository implements ModulesRepository {
   }> = [];
   complaints: ComplaintView[] = [complaintView, otherUserComplaintView];
   deactivationStatus: 'ok' | 'self_action' | 'last_admin' = 'ok';
+  updateStatus: 'ok' | 'last_admin' = 'ok';
   newsItems: NewsView[] = [
     {
       id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
@@ -205,6 +206,9 @@ class FakeModulesRepository implements ModulesRepository {
     };
   }
   async updateCollaborator(_id: number, input: CollaboratorUpdate) {
+    if (this.updateStatus === 'last_admin') {
+      return { status: 'last_admin' as const };
+    }
     return {
       status: 'ok' as const,
       value: { ...collaboratorView, ...input },
@@ -615,6 +619,28 @@ test('administrador puede crear, editar, desactivar y reactivar colaborador', as
     .set(authorization)).status, 200);
   assert.equal((await request(app).patch('/admin/collaborators/20/reactivate')
     .set(authorization)).status, 200);
+});
+
+test('administración impide quitar el rol al último administrador', async () => {
+  const { app, repository, modulesRepository, tokens } = setup();
+  repository.sessionUser = { ...collaborator, role: 'administrador' };
+  modulesRepository.updateStatus = 'last_admin';
+
+  const token = tokens.sign({ userId: 10, tokenVersion: 0 });
+  const response = await request(app)
+    .put('/admin/collaborators/20')
+    .set('Authorization', `Bearer ${token}`)
+    .send({
+      name: 'Administrador existente',
+      email: 'administrador@example.test',
+      position: 'Responsable',
+      area: 'Administración',
+      role: 'colaborador',
+    });
+
+  assert.equal(response.status, 409);
+  assert.equal(response.body.status, 'error');
+  assert.match(response.body.message, /último administrador/i);
 });
 
 test('administración bloquea auto-desactivación y último administrador', async () => {

@@ -903,3 +903,213 @@ export const fetchAuditEvents = async (
     pageSize,
   };
 };
+
+export type {
+  AdminCollaborator,
+  AdminCollaboratorsPage,
+} from '../features/administration/model';
+
+import {
+  isValidCollaboratorId,
+  validateCollaboratorForm,
+  validateCreateCollaboratorForm,
+  type AdminCollaborator,
+  type AdminCollaboratorsPage,
+  type CollaboratorForm,
+  type CreateCollaboratorForm,
+} from '../features/administration/model';
+
+const readAdminError = (status: number): Error => {
+  switch (status) {
+    case 400:
+      return new Error('Los datos enviados no son válidos.');
+    case 401:
+      return new Error('La sesión ha expirado.');
+    case 403:
+      return new Error('No tienes permisos de Administración.');
+    case 404:
+      return new Error('Colaborador no encontrado.');
+    case 409:
+      return new Error(
+        'La operación no puede completarse por un conflicto o una restricción de seguridad.',
+      );
+    default:
+      return new Error('No fue posible completar la operación administrativa.');
+  }
+};
+
+const isAdminCollaborator = (
+  value: unknown,
+): value is AdminCollaborator => {
+  if (typeof value !== 'object' || value === null) return false;
+
+  const item = value as Record<string, unknown>;
+
+  return (
+    typeof item.id === 'number' &&
+    isValidCollaboratorId(item.id) &&
+    typeof item.employeeNumber === 'string' &&
+    typeof item.name === 'string' &&
+    (item.email === null || typeof item.email === 'string') &&
+    (item.position === null || typeof item.position === 'string') &&
+    (item.area === null || typeof item.area === 'string') &&
+    typeof item.active === 'boolean' &&
+    typeof item.userActive === 'boolean' &&
+    typeof item.role === 'string' &&
+    typeof item.updatedAt === 'string'
+  );
+};
+
+const readAdminCollaborator = (
+  body: unknown,
+): AdminCollaborator => {
+  if (typeof body !== 'object' || body === null) {
+    throw new Error('Respuesta de Administración inválida.');
+  }
+
+  const data = body as Record<string, unknown>;
+
+  if (
+    data.status !== 'ok' ||
+    !isAdminCollaborator(data.collaborator)
+  ) {
+    throw new Error('Respuesta de Administración inválida.');
+  }
+
+  return data.collaborator;
+};
+
+export const fetchAdminCollaborators = async (
+  token: string,
+  page = 1,
+  pageSize = 10,
+): Promise<AdminCollaboratorsPage> => {
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isSafeInteger(pageSize) ||
+    pageSize < 1 ||
+    pageSize > 100
+  ) {
+    throw new Error('Paginación de colaboradores inválida.');
+  }
+
+  const response = await apiFetch(
+    `${apiBaseUrl()}/admin/collaborators?page=${page}&pageSize=${pageSize}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+
+  if (!response.ok) throw readAdminError(response.status);
+
+  const body: unknown = await readJson(response);
+
+  if (typeof body !== 'object' || body === null) {
+    throw new Error('Respuesta de Administración inválida.');
+  }
+
+  const data = body as Record<string, unknown>;
+
+  if (
+    data.status !== 'ok' ||
+    !Array.isArray(data.items) ||
+    !data.items.every(isAdminCollaborator) ||
+    !Number.isSafeInteger(data.total) ||
+    (data.total as number) < 0 ||
+    data.page !== page ||
+    data.pageSize !== pageSize
+  ) {
+    throw new Error('Respuesta de Administración inválida.');
+  }
+
+  return {
+    items: data.items,
+    total: data.total as number,
+    page,
+    pageSize,
+  };
+};
+
+export const createAdminCollaborator = async (
+  token: string,
+  form: CreateCollaboratorForm,
+): Promise<AdminCollaborator> => {
+  const payload = validateCreateCollaboratorForm(form);
+
+  const response = await apiFetch(
+    `${apiBaseUrl()}/admin/collaborators`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!response.ok) throw readAdminError(response.status);
+
+  return readAdminCollaborator(await readJson(response));
+};
+
+export const updateAdminCollaborator = async (
+  token: string,
+  id: number,
+  form: CollaboratorForm,
+): Promise<AdminCollaborator> => {
+  if (!isValidCollaboratorId(id)) {
+    throw new Error('Identificador de colaborador inválido.');
+  }
+
+  const payload = validateCollaboratorForm(form);
+
+  const response = await apiFetch(
+    `${apiBaseUrl()}/admin/collaborators/${id}`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!response.ok) throw readAdminError(response.status);
+
+  return readAdminCollaborator(await readJson(response));
+};
+
+const changeAdminCollaboratorStatus = async (
+  token: string,
+  id: number,
+  action: 'deactivate' | 'reactivate',
+): Promise<AdminCollaborator> => {
+  if (!isValidCollaboratorId(id)) {
+    throw new Error('Identificador de colaborador inválido.');
+  }
+
+  const response = await apiFetch(
+    `${apiBaseUrl()}/admin/collaborators/${id}/${action}`,
+    {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) throw readAdminError(response.status);
+
+  return readAdminCollaborator(await readJson(response));
+};
+
+export const deactivateAdminCollaborator = (
+  token: string,
+  id: number,
+): Promise<AdminCollaborator> =>
+  changeAdminCollaboratorStatus(token, id, 'deactivate');
+
+export const reactivateAdminCollaborator = (
+  token: string,
+  id: number,
+): Promise<AdminCollaborator> =>
+  changeAdminCollaboratorStatus(token, id, 'reactivate');

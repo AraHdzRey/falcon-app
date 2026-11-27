@@ -35,6 +35,7 @@ import MiPerfilScreen from './src/screens/mi-perfil.screen';
 import DetalleNoticiaScreen from './src/screens/detalle-noticia.screen';
 import FalconTeEscuchaScreen from './src/screens/falcon-te-escucha.screen';
 import SoporteTiScreen from './src/screens/soporte-ti.screen';
+import AdministracionScreen from './src/screens/administracion.screen';
 import type { NewsItem , LocalDashboard } from './src/sync/types';
 import {
   cacheProfile,
@@ -434,13 +435,11 @@ export default function App() {
               />
 ) : panel === 'administracion' ? (
               canOpenAdministration(session.user.role) ? (
-                <View style={styles.card}>
-                  <Text style={styles.sectionTitle}>Administración</Text>
-                  <Text style={styles.help}>
-                    Gestión de colaboradores, noticias y autorizaciones.
-                    Funciones pendientes de conexión.
-                  </Text>
-                </View>
+                <AdministracionScreen
+                  token={session.token}
+                  isOnline={hasConnection}
+                  currentEmployeeNumber={session.user.employeeNumber}
+                />
               ) : (
                 <Text style={styles.warning}>Acceso no autorizado.</Text>
               )
