@@ -4,6 +4,12 @@ Esta guía permite levantar una copia funcional de FALCÓN desde Git en una
 computadora Windows nueva. Está escrita para seguirse literalmente: copia cada
 comando, comprueba el resultado indicado y sólo entonces continúa.
 
+> [!IMPORTANT]
+> Esta guía describe el código de integración propuesto. Comprueba que el PR
+> correspondiente ya esté fusionado antes de esperar estos cambios en la rama
+> canónica. Consulta [README_INTEGRACION_FALCON.md](README_INTEGRACION_FALCON.md)
+> para conocer el alcance y las pruebas pendientes.
+
 La arquitectura vigente es:
 
 ```text
@@ -306,6 +312,7 @@ En una base nueva, **DEBES VER** mensajes equivalentes a:
 Migración aplicada: 001_auth.sql
 Migración aplicada: 002_offline_sync.sql
 Migración aplicada: 003_complaints_audit.sql
+Migración aplicada: 004_falcon_te_escucha.sql
 ```
 
 Si ya estaban aplicadas, el script las omite y puede terminar sin repetir esos
@@ -317,6 +324,9 @@ mensajes. No borres tablas por ello. Las migraciones reales viven en
 Un seed carga datos sintéticos reproducibles para probar colaboradores,
 usuarios, roles, noticias, quejas y auditoría. El seed actual usa una contraseña
 local para las cuentas dummy y hace `upsert`; no necesitas resetear la base.
+**Solo úsalo en una base de desarrollo desechable o tras revisar su impacto:**
+el seed actual puede sobrescribir cuentas, contraseñas, roles, noticias,
+quejas y auditoría sintéticas existentes. No lo ejecutes sobre datos reales.
 
 La contraseña debe tener entre 12 y 128 caracteres. Este bloque la solicita sin
 mostrarla, la entrega temporalmente al seed y luego la elimina del entorno:
@@ -350,7 +360,8 @@ npm run db:verify
 ```
 
 **DEBES VER:** JSON con `database: falcon_db`, conteos del seed,
-`anonymousComplaints: 5` y `privacyChecks: OK`.
+`anonymousComplaints: 0` y `privacyChecks: OK` para los fixtures del seed.
+La conservación de históricos anónimos existentes se valida por separado.
 
 ### Consultas seguras en pgAdmin
 
@@ -489,7 +500,7 @@ EXPO_PUBLIC_API_URL=http://IP_DE_TU_PC:3000
 Ejemplo solamente ilustrativo:
 
 ```env
-EXPO_PUBLIC_API_URL=http://192.168.1.50:3000
+EXPO_PUBLIC_API_URL=http://<IP_WIFI_ACTUAL>:3000
 ```
 
 La app obtiene la URL mediante `EXPO_PUBLIC_API_URL`; no la hardcodees en el
@@ -625,14 +636,19 @@ No escribas esa contraseña en esta guía, Git o mensajes.
 La app móvil actual permite demostrar:
 
 - login y logout;
-- perfil de la sesión;
-- conteos sincronizados de directorio y noticias;
-- noticias almacenadas localmente;
+- inicio, directorio y perfiles;
+- listado, búsqueda y detalle de noticias;
+- creación, edición y retiro de noticias para roles editoriales autorizados;
+- Falcón te escucha: creación identificada, casos propios y seguimiento;
+- bandeja y PDF autenticado del buzón para administrador autorizado;
+- noticias almacenadas localmente y bajas recibidas al sincronizar;
 - sincronización manual;
 - creación local de una noticia sintética para roles permitidos.
 
-Los módulos administrativos, quejas y auditoría se demuestran mediante Swagger.
-No afirmes que existen pantallas móviles que el frontend todavía no implementa.
+Las pantallas del buzón existen en el código de esta integración. La
+validación física actual de estas pantallas y de compartir PDF en Android e iOS
+queda pendiente. La administración general y la auditoría pueden demostrarse
+mediante Swagger; no se presenta un dashboard administrativo general.
 
 Si aparece `NoRouteToHostException`, `Host unreachable` o `fetch failed`, no
 significa necesariamente que la contraseña sea incorrecta. Normalmente indica
@@ -684,7 +700,7 @@ colaboradores si no forman parte del guion aprobado.
 | --- | --- |
 | PostgreSQL | RUNNING, sólo loopback en 5432 |
 | `falcon_db` | READY |
-| Migraciones | PASS: 001, 002 y 003 registradas |
+| Migraciones | PASS: 001, 002, 003 y 004 registradas |
 | Seed | PASS |
 | Verificación BD | `privacyChecks: OK` |
 | API | RUNNING en `:3000` |
@@ -792,7 +808,7 @@ ORDER BY nombre;
 ```
 
 **DEBES VER:** `001_auth.sql`, `002_offline_sync.sql` y
-`003_complaints_audit.sql`.
+`003_complaints_audit.sql` y `004_falcon_te_escucha.sql`.
 
 ---
 

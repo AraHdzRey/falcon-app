@@ -34,6 +34,7 @@ export interface OperationResult {
   status: 'applied' | 'duplicate' | 'conflict';
   version: number | null;
   current?: NewsItem;
+  removed?: boolean;
 }
 
 export interface SyncSnapshot {
@@ -47,6 +48,7 @@ export interface SyncSnapshot {
   };
   directory: DirectoryEntry[];
   news: NewsItem[];
+  removedNewsIds: string[];
 }
 
 export interface SyncRepository {

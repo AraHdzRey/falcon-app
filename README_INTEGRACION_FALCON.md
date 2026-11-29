@@ -1,0 +1,136 @@
+# FALCÓN — Integración, evidencia y pendientes
+
+Este documento describe el contenido propuesto de `integration/falcon-next` y
+su PR hacia `integration/falcon-unified-api`. La presencia de esta guía no
+demuestra por sí sola que el PR ya se haya fusionado: comprueba su estado y el
+HEAD remoto antes de usar la rama canónica.
+
+## Cinco etapas y trazabilidad
+
+| Etapa | Contenido | Commit local | Atribución registrada |
+| --- | --- | --- | --- |
+| 1 | Inicio, directorio, perfiles, navegación y caché de Ara | `7dfc571` | Araceli; fuente `dfe1205` |
+| 2 | Baja lógica de Noticias, versiones y sincronización offline | `e778b70` | Emiliano; fuente `6c94ebd` |
+| 3 | Listado, búsqueda y gestión móvil de Noticias | `af0fdfb` | Emiliano; fuentes `7fc4cb7`, `9a50b8e` |
+| 4 | Backend de Falcón te escucha, históricos y PDF seguro | `adde968` | Emiliano; `6eb3b37`, fixes `beb53bd`, `048b24d` |
+| 5 | Buzón móvil, históricos y PDF autenticado | `3fb402c` | Emiliano y Araceli; `bcae9b4`, fix `76a932c` |
+
+Los commits de integración seleccionan y adaptan código de las ramas fuente;
+las atribuciones y referencias se registran en sus mensajes. No son fusiones
+completas de los PR originales.
+
+## Arquitectura y alcance implementado
+
+```text
+Presentación: React Native / Expo SDK 57
+             SQLite + outbox y SecureStore por dispositivo
+       ↓ HTTP + JWT Bearer
+Negocio:     API única Express + TypeScript; reglas, roles y auditoría
+       ↓ repositorios / consultas parametrizadas
+Datos:       PostgreSQL; migraciones 001–004 y esquema canónico
+```
+
+El dispositivo no se conecta directamente a PostgreSQL. Para el entorno local,
+la API usa la base `falcon_db` local; SQLite conserva caché y operaciones
+permitidas pendientes. Una sola API presta auth, directorio, perfiles,
+administración, Noticias, quejas y sincronización. Swagger está en `/docs` y
+OpenAPI en `/openapi.json` cuando la API está levantada.
+
+- El cliente presenta inicio, directorio, perfiles, Noticias y Falcón te
+  escucha. La creación de noticias puede entrar al outbox; edición y retiro
+  usan la API. La prueba física de las pantallas en esta integración está
+  pendiente.
+- Noticias usa UUID, búsqueda `search`, baja lógica, auditoría y versiones.
+  `removedNewsIds` permite retirar entradas locales; la asignación de versiones
+  se serializa y la lectura usa una instantánea consistente. Una operación
+  pendiente no debe reactivar una noticia retirada.
+- El buzón exige sesión para crear reportes identificados y consultar casos
+  propios. El remitente proviene de la sesión, no del cuerpo enviado. Tipo,
+  categoría y gravedad reportada son obligatorios para nuevos casos.
+- La API concede la bandeja general, gestión y PDF al rol `administrador`
+  vigente. Un usuario sin ese rol no obtiene acceso por ser de TI. Esto es el
+  control actualmente implementado; no equivale a una aprobación empresarial
+  de la distribución de responsabilidades confidenciales.
+- Los PDF requieren Bearer y autorización vigente, sin URL pública de ticket.
+  La app usa caché temporal privada y la hoja nativa para compartir. Se programa
+  limpieza diferida y se revisan archivos antiguos al abrir el módulo; la
+  compatibilidad y limpieza físicas en cada plataforma siguen pendientes.
+- La migración 004 conserva el CHECK histórico de 003 y no borra ni reasigna
+  reportes o actores. Un trigger exige identidad, tipo y gravedad reportada en
+  nuevas inserciones. Los históricos pueden mantener remitente y clasificación
+  desconocidos; las vistas muestran etiquetas de histórico.
+
+No modificar migraciones ya aplicadas. `db:seed` es para desarrollo: puede
+sobrescribir fixtures, roles, contraseñas, noticias y versiones; no ejecutarlo
+sobre datos reales ni como paso automático diario. El comportamiento del seed
+frente a datos existentes requiere revisión antes de utilizarlo fuera de una
+base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
+
+## Evidencia y límites
+
+En la validación local de los cinco commits se obtuvieron backend typecheck,
+lint y build PASS; backend **33 PASS / 0 FAIL / 4 SKIP** en la suite normal; y
+frontend **38 PASS / 0 FAIL**, con typecheck y lint PASS. Las pruebas de
+contratos del cliente incluyen respuestas simuladas: no equivalen por sí solas
+a una ejecución en dispositivo.
+
+Se reportaron pruebas PostgreSQL reales en bases temporales aisladas para
+migraciones 001–004, conservación de históricos y auditoría, identidad y PDF,
+y concurrencia y baja de Noticias. Las bases temporales de las últimas
+ejecuciones se eliminaron. Estas evidencias no prueban una instalación de
+producción. Las pruebas físicas Android/iOS y A/B/C de esta integración siguen
+**pendientes**. No se debe presentar la demostración móvil como validada sin
+registrar esos resultados.
+
+## Diferencias con Proyecto FALCÓN V6 y revisión del director
+
+La V6 disponible describe reportes identificados **o anónimos**; la decisión
+posterior del equipo elimina los nuevos reportes anónimos, conservando los
+históricos. Actualizar V6, requisitos, diagramas y guiones para reflejar esa
+decisión y obtener la aprobación funcional correspondiente. V6 menciona
+responsables de quejas y Capital Humano; el código actual concede la bandeja
+al rol administrador. Definir y aprobar el reparto de acceso antes de afirmar
+que la separación empresarial está completa.
+
+La separación en tres capas, el uso de API/PostgreSQL y la caché offline tienen
+implementación y evidencia técnica. Quedan por validar con la empresa los
+procedimientos de confidencialidad, clasificación, escalamiento, atención y
+protección de colaboradores. No se afirma aquí una política legal o interna.
+El resumen de la reunión es una fuente secundaria; la verificación directa del
+audio del director continúa pendiente. No se atribuyen citas textuales al
+director sin esa comprobación.
+
+## Actividades para terminar
+
+1. Revisar el PR de integración y registrar su resultado y HEAD final.
+2. Probar Android e iOS, incluida sesión, roles, buzón y descarga/limpieza de
+   PDF; ejecutar la prueba física A/B/C y registrar evidencia.
+3. Acordar con responsables funcionales y empresa los permisos del buzón,
+   tratamiento, gravedad, escalamiento y confidencialidad; implementar y probar
+   los cambios aprobados.
+4. Actualizar V6 y la documentación de requisitos. Verificar directamente el
+   audio antes de atribuir declaraciones al director.
+5. Revisar seed y migraciones en copias aisladas; definir respaldo, despliegue y
+   recuperación antes de usar datos reales.
+6. Recalcular horas, avance verificable, ruta crítica, holgura y costos con
+   evidencia del equipo; validar depreciación y supuestos antes de publicarlos.
+7. Diseñar el dashboard general y demás funcionalidades pendientes en etapas
+   separadas, tras acordar alcance y permisos.
+
+## Dónde está la documentación
+
+El [índice `docs/`](docs/README.md) reúne materiales con distintos estados:
+
+| Carpeta real | Contenido |
+| --- | --- |
+| [`docs/api/`](docs/api/) | API local y compatibilidad histórica. |
+| [`docs/architecture/`](docs/architecture/) | Arquitectura de API y offline-first. |
+| [`docs/audit/`](docs/audit/) | Auditorías de ramas, conexiones, BD y endpoints; pueden ser fotografías históricas. |
+| [`docs/collaboration/`](docs/collaboration/) | Adaptación de datos y módulos al modelo canónico. |
+| [`docs/database/`](docs/database/) | Modelo, migraciones, datos sintéticos e informes de BD. |
+| [`docs/environment/`](docs/environment/) | Preparación del entorno y toolchain. |
+| [`docs/phases/`](docs/phases/) | Informes de fases anteriores. |
+| [`docs/testing/`](docs/testing/) | Guías de pruebas físicas y recuperación offline. |
+
+Si una guía histórica contradice el código o esta integración, verifica su
+fecha, el estado del PR y el contrato OpenAPI antes de tomarla como vigente.

@@ -4,6 +4,23 @@ Este documento explica de forma directa cómo trabajar en Proyecto FALCÓN.
 
 Antes de modificar código, base de datos, frontend o backend, leer este archivo completo.
 
+> [!IMPORTANT]
+> Para el estado de las cinco etapas, pruebas y pendientes consulta
+> [README_INTEGRACION_FALCON.md](README_INTEGRACION_FALCON.md). La integración
+> se revisa mediante PR hacia `integration/falcon-unified-api`; comprueba el
+> HEAD remoto antes de iniciar trabajo nuevo.
+
+El buzón actual recibe reportes **identificados** desde la sesión. Un usuario
+consulta sus propios casos; el rol `administrador` vigente puede administrar la
+bandeja y exportar PDF autenticados. Pertenecer a TI no asigna ese rol por sí
+solo. El reparto empresarial de responsabilidades y la separación funcional
+de acceso confidencial siguen pendientes de aprobación e implementación.
+Los históricos anónimos se conservan; no se aceptan nuevos reportes anónimos.
+
+El seed de desarrollo modifica registros sintéticos existentes, sus roles,
+contraseñas y versiones. Úsalo solo en una base de desarrollo desechable o
+tras revisar su impacto; no lo ejecutes automáticamente sobre datos ajenos.
+
 ---
 
 # 1. Rama oficial del proyecto
@@ -303,6 +320,7 @@ Actualmente existen como mínimo:
 001_auth.sql
 002_offline_sync.sql
 003_complaints_audit.sql
+004_falcon_te_escucha.sql
 ```
 
 NO editar una migración publicada.
@@ -310,8 +328,8 @@ NO editar una migración publicada.
 Si se necesita modificar el esquema se crea una nueva:
 
 ```text
-004_nombre_cambio.sql
-005_otro_cambio.sql
+005_nombre_cambio.sql
+006_otro_cambio.sql
 ...
 ```
 

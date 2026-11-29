@@ -35,6 +35,7 @@ export interface OperationResult {
   status: 'applied' | 'duplicate' | 'conflict';
   version: number | null;
   current?: NewsItem;
+  removed?: boolean;
 }
 
 export interface SyncSnapshot {
@@ -42,6 +43,7 @@ export interface SyncSnapshot {
   profile: FalconUser;
   directory: DirectoryEntry[];
   news: NewsItem[];
+  removedNewsIds?: string[];
 }
 
 export interface LocalDashboard {

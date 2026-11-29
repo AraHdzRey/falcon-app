@@ -12,12 +12,31 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { getMe, login, logout } from './src/api/client';
+import {
+  deactivateNews,
+  getMe,
+  login,
+  logout,
+  listDirectory,
+  listNews,
+  updateNews,
+} from './src/api/client';
+import { adaptDirectory, type Colaborador } from './src/features/directory/model';
+import type { NewsFormInput } from './src/features/news/model';
+import DirectorioScreen from './src/screens/directorio.screen';
+import PerfilColaboradorScreen from './src/screens/perfil-colaborador.screen';
+import NoticiasScreen from './src/screens/noticias.screen';
+import InicioScreen from './src/screens/inicio.screen';
+import MiPerfilScreen from './src/screens/mi-perfil.screen';
+import DetalleNoticiaScreen from './src/screens/detalle-noticia.screen';
+import FalconTeEscuchaScreen from './src/screens/falcon-te-escucha.screen';
+import type { NewsItem , LocalDashboard } from './src/sync/types';
 import {
   cacheProfile,
   initializeDatabase,
   loadLocalDashboard,
   queueDemoNews,
+  removeCachedNews,
 } from './src/storage/database';
 import {
   clearSecureSession,
@@ -26,7 +45,6 @@ import {
   type StoredSession,
 } from './src/storage/session';
 import { runSynchronization } from './src/sync/engine';
-import type { LocalDashboard } from './src/sync/types';
 
 type ConnectivityState = 'initializing' | 'online' | 'offline' | 'syncing';
 
@@ -49,26 +67,63 @@ export default function App() {
   const [sessionMessage, setSessionMessage] = useState('');
   const [draftTitle, setDraftTitle] = useState('');
   const [draftBody, setDraftBody] = useState('');
-  const syncInProgress = useRef(false);
+  const syncInProgress = useRef(new Set<number>());
+  const sessionRef = useRef<StoredSession | null>(null);
+  const logoutInProgress = useRef(false);
+  const [panel, setPanel] = useState<'inicio' | 'directorio' | 'perfil' | 'noticias' | 'noticia' | 'escucha' | 'mi-perfil' | 'mas'>('inicio');
+  const [directoryPeople, setDirectoryPeople] = useState<Colaborador[]>([]);
+  const [directoryOrigin, setDirectoryOrigin] = useState<'api' | 'cache'>('cache');
+  const [selectedPerson, setSelectedPerson] = useState<Colaborador | null>(null);
+  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [hasConnection, setHasConnection] = useState(false);
+  const previousNewsIds = useRef(new Set<string>());
 
-  const refreshLocal = useCallback(async () => {
-    setDashboard(await loadLocalDashboard());
+  useEffect(() => {
+    const currentIds = new Set(dashboard.news.map((item) => item.id));
+    if (selectedNews && previousNewsIds.current.has(selectedNews.id) && !currentIds.has(selectedNews.id)) {
+      setSelectedNews(null);
+      setPanel('noticias');
+    }
+    previousNewsIds.current = currentIds;
+  }, [dashboard.news, selectedNews]);
+
+  const refreshLocal = useCallback(async (activeSession: StoredSession) => {
+    const local = await loadLocalDashboard(activeSession.user.id);
+    if (sessionRef.current === activeSession) {
+      setDashboard(local);
+    }
   }, []);
 
   const synchronize = useCallback(
     async (activeSession: StoredSession) => {
-      if (syncInProgress.current) return;
-      syncInProgress.current = true;
+      const userId = activeSession.user.id;
+      const isCurrent = () =>
+        sessionRef.current === activeSession &&
+        sessionRef.current?.user.id === userId;
+
+      if (!isCurrent() || syncInProgress.current.has(userId)) return;
+
+      syncInProgress.current.add(userId);
       setConnectivity('syncing');
+
       try {
-        await runSynchronization(activeSession.token);
-        await refreshLocal();
-        setConnectivity('online');
+        await runSynchronization(activeSession.token, userId, isCurrent);
+        if (!isCurrent()) return;
+        await refreshLocal(activeSession);
+        if (isCurrent()) {
+          setHasConnection(true);
+          setConnectivity('online');
+        }
       } catch {
-        await refreshLocal();
-        setConnectivity('offline');
+        if (isCurrent()) {
+          await refreshLocal(activeSession);
+          if (isCurrent()) {
+            setHasConnection(false);
+            setConnectivity('offline');
+          }
+        }
       } finally {
-        syncInProgress.current = false;
+        syncInProgress.current.delete(userId);
       }
     },
     [refreshLocal],
@@ -78,15 +133,18 @@ export default function App() {
     let active = true;
     const initialize = async () => {
       try {
-        await initializeDatabase();
-        const local = await loadLocalDashboard();
         const stored = await loadSecureSession();
         if (!active) return;
-        setDashboard(local);
         setConnectivity('offline');
         if (stored.session) {
+          await initializeDatabase(stored.session.user.id);
+          const local = await loadLocalDashboard(stored.session.user.id);
+          if (!active) return;
+          sessionRef.current = stored.session;
+          setDashboard(local);
           setSession(stored.session);
         } else if (stored.expired) {
+          setDashboard(EMPTY_DASHBOARD);
           setSessionMessage(
             'La sesión local expiró. Se requiere conexión para volver a iniciar sesión.',
           );
@@ -106,23 +164,35 @@ export default function App() {
 
   useEffect(() => {
     if (!session) return undefined;
-    void synchronize(session);
+    const initialTimer = setTimeout(() => {
+      void synchronize(session);
+    }, 0);
     const timer = setInterval(() => void synchronize(session), 4_000);
     const expiryTimer = setTimeout(() => {
+      if (sessionRef.current !== session) return;
+      sessionRef.current = null;
+      setPanel('inicio');
+      setDirectoryPeople([]);
+      setSelectedPerson(null);
+      setSelectedNews(null);
+      setDashboard(EMPTY_DASHBOARD);
       void clearSecureSession();
       setSession(null);
+      setHasConnection(false);
       setConnectivity('offline');
       setSessionMessage(
         'La sesión local expiró. Se requiere conexión para volver a iniciar sesión.',
       );
     }, Math.max(0, session.expiresAt - Date.now()));
     return () => {
+      clearTimeout(initialTimer);
       clearInterval(timer);
       clearTimeout(expiryTimer);
     };
   }, [session, synchronize]);
 
   const handleLogin = async () => {
+    if (logoutInProgress.current) return;
     if (!employeeId.trim() || !password) {
       Alert.alert('Campos requeridos', 'Escribe tu ID de empleado y contraseña.');
       return;
@@ -131,12 +201,18 @@ export default function App() {
     try {
       const authenticated = await login(employeeId, password);
       const user = await getMe(authenticated.token);
+      await initializeDatabase(user.id);
       const stored = await saveSecureSession({ ...authenticated, user });
-      await cacheProfile(user, stored.expiresAt);
+      await cacheProfile(user.id, user, stored.expiresAt);
+      sessionRef.current = stored;
+      setPanel('inicio');
+      setDirectoryPeople([]);
+      setSelectedPerson(null);
+      setSelectedNews(null);
       setSession(stored);
       setPassword('');
       setSessionMessage('');
-      await refreshLocal();
+      await refreshLocal(stored);
       await synchronize(stored);
     } catch (error) {
       setConnectivity('offline');
@@ -148,7 +224,17 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    if (!session) return;
+    if (!session || logoutInProgress.current) return;
+    logoutInProgress.current = true;
+    sessionRef.current = null;
+    setPanel('inicio');
+    setDirectoryPeople([]);
+    setSelectedPerson(null);
+    setSelectedNews(null);
+    setSession(null);
+    setDashboard(EMPTY_DASHBOARD);
+    setDraftTitle('');
+    setDraftBody('');
     setConnectivity('syncing');
     try {
       await logout(session.token);
@@ -156,7 +242,9 @@ export default function App() {
       // El cierre local prevalece; el token corto expirará en el servidor.
     } finally {
       await clearSecureSession();
+      logoutInProgress.current = false;
       setSession(null);
+      setHasConnection(false);
       setConnectivity('offline');
       setSessionMessage('Sesión cerrada en este dispositivo.');
     }
@@ -169,11 +257,100 @@ export default function App() {
       Alert.alert('Datos requeridos', 'Escribe título y contenido de prueba.');
       return;
     }
-    await queueDemoNews(title, body);
+    if (!session || sessionRef.current !== session ||
+        !canCreateNews) return;
+
+    await queueDemoNews(session.user.id, title, body);
     setDraftTitle('');
     setDraftBody('');
-    await refreshLocal();
-    if (session) void synchronize(session);
+    await refreshLocal(session);
+    void synchronize(session);
+  };
+
+  const handleCreateNews = useCallback(
+    async (input: NewsFormInput): Promise<void> => {
+      const activeSession = sessionRef.current;
+      if (
+        !activeSession ||
+        (activeSession.user.role !== 'editor_noticias' &&
+          activeSession.user.role !== 'administrador')
+      ) {
+        throw new Error('No tienes permisos para publicar noticias.');
+      }
+      await queueDemoNews(activeSession.user.id, input.title, input.body);
+      await refreshLocal(activeSession);
+      void synchronize(activeSession);
+    },
+    [refreshLocal, synchronize],
+  );
+
+  const handleSearchNews = useCallback(
+    async (search: string): Promise<NewsItem[]> => {
+      const activeSession = sessionRef.current;
+      if (!activeSession) {
+        throw new Error('Sesión no disponible.');
+      }
+      return listNews(activeSession.token, search);
+    },
+    [],
+  );
+
+  const handleEditNews = useCallback(
+    async (id: string, input: NewsFormInput): Promise<NewsItem> => {
+      const activeSession = sessionRef.current;
+      if (
+        !activeSession ||
+        (activeSession.user.role !== 'editor_noticias' &&
+          activeSession.user.role !== 'administrador')
+      ) {
+        throw new Error('No tienes permisos para editar noticias.');
+      }
+      const updated = await updateNews(activeSession.token, id, input);
+      if (sessionRef.current === activeSession) {
+        setSelectedNews(updated);
+      }
+      await synchronize(activeSession);
+      return updated;
+    },
+    [synchronize],
+  );
+
+  const handleDeactivateNews = useCallback(
+    async (id: string): Promise<void> => {
+      const activeSession = sessionRef.current;
+      if (
+        !activeSession ||
+        (activeSession.user.role !== 'editor_noticias' &&
+          activeSession.user.role !== 'administrador')
+      ) {
+        throw new Error('No tienes permisos para retirar noticias.');
+      }
+      await deactivateNews(activeSession.token, id);
+      await removeCachedNews(activeSession.user.id, id);
+      await refreshLocal(activeSession);
+      if (sessionRef.current === activeSession) {
+        setSelectedNews(null);
+        setPanel('noticias');
+      }
+      void synchronize(activeSession);
+    },
+    [refreshLocal, synchronize],
+  );
+
+  const openDirectory = async (activeSession: StoredSession) => {
+    if (sessionRef.current !== activeSession) return;
+    setDirectoryPeople(adaptDirectory(dashboard.directory));
+    setDirectoryOrigin('cache');
+    setSelectedPerson(null);
+    setPanel('directorio');
+    try {
+      const items = await listDirectory(activeSession.token);
+      if (sessionRef.current !== activeSession) return;
+      setDirectoryPeople(adaptDirectory(items));
+      setDirectoryOrigin('api');
+    } catch {
+      // El Directorio continua disponible desde SQLite del usuario activo.
+    }
   };
 
   const statusLabel =
@@ -188,6 +365,17 @@ export default function App() {
     session?.user.role === 'editor_noticias' ||
     session?.user.role === 'administrador';
 
+  const activeNews = selectedNews
+    ? (() => {
+        const synced = dashboard.news.find((item) => item.id === selectedNews.id);
+        if (!synced) return selectedNews;
+        return synced.version > selectedNews.version ||
+          (selectedNews.pending && !synced.pending)
+          ? synced
+          : selectedNews;
+      })()
+    : null;
+
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#7A0010" />
@@ -197,18 +385,83 @@ export default function App() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Image
-          source={require('./assets/imagen-login.png')}
-          style={styles.image}
-          resizeMode="contain"
-          accessibilityLabel="Identidad visual FALCÓN"
-        />
+        {!session && (
+          <Image
+            source={require('./assets/imagen-login.png')}
+            style={styles.image}
+            resizeMode="contain"
+            accessibilityLabel="Identidad visual FALCÓN"
+          />
+        )}
 
-        {session ? (
+        {session && panel !== 'inicio' && panel !== 'mas' ? (
+          <View>
+            <TouchableOpacity style={styles.secondaryButton} onPress={() => setPanel('inicio')} accessibilityRole="button">
+              <Text style={styles.secondaryButtonText}>← Inicio</Text>
+            </TouchableOpacity>
+            {panel === 'directorio' ? (
+              <DirectorioScreen
+                colaboradores={directoryPeople}
+                origen={directoryOrigin}
+                onAbrirPerfil={(id) => {
+                  const person = directoryPeople.find(entry => entry.id === id);
+                  if (person) { setSelectedPerson(person); setPanel('perfil'); }
+                }}
+              />
+            ) : panel === 'perfil' && selectedPerson ? (
+              <PerfilColaboradorScreen colaborador={selectedPerson} onVolver={() => setPanel('directorio')} />
+            ) : panel === 'noticias' ? (
+              <NoticiasScreen
+                noticias={dashboard.news}
+                isOnline={hasConnection}
+                canCreate={canCreateNews}
+                onAbrirNoticia={(news) => {
+                  setSelectedNews(news);
+                  setPanel('noticia');
+                }}
+                onBuscarRemoto={handleSearchNews}
+                onCrearNoticia={handleCreateNews}
+              />
+            ) : panel === 'noticia' && activeNews ? (
+              <DetalleNoticiaScreen
+                noticia={activeNews}
+                canEdit={canCreateNews}
+                isOnline={hasConnection}
+                onVolver={() => setPanel('noticias')}
+                onEditarNoticia={handleEditNews}
+                onRetirarNoticia={handleDeactivateNews}
+              />
+            ) : panel === 'escucha' ? (
+              <FalconTeEscuchaScreen
+                key={session.user.id}
+                token={session.token}
+                user={session.user}
+                isOnline={hasConnection}
+              />
+            ) : panel === 'mi-perfil' ? (
+              <MiPerfilScreen
+                name={session.user.name}
+                employeeNumber={session.user.employeeNumber}
+                role={session.user.role}
+              />
+            ) : null}
+          </View>
+        ) : session && panel === 'inicio' ? (
+          <InicioScreen
+            name={session.user.name}
+            newsCount={dashboard.news.length}
+            latestNewsTitle={dashboard.news[0]?.title}
+            onDirectory={() => void openDirectory(session)}
+            onNews={() => setPanel('noticias')}
+            onProfile={() => setPanel('mi-perfil')}
+            onComplaints={() => setPanel('escucha')}
+          />
+        ) : session ? (
           <>
             <View style={styles.card}>
-              <Text style={styles.title}>Sesión activa</Text>
-              <Text style={styles.name}>{session.user.name}</Text>
+              <Text style={styles.homeEyebrow}>INSTRUMENTOS Y EQUIPOS FALCÓN</Text>
+              <Text style={styles.homeTitle}>Nuestra comunidad</Text>
+              <Text style={styles.homeName}>Bienvenido, {session.user.name}</Text>
               <Text style={styles.detail}>ID: {session.user.employeeNumber}</Text>
               <Text style={styles.detail}>Rol: {session.user.role}</Text>
               {connectivity === 'offline' && (
@@ -217,11 +470,17 @@ export default function App() {
                   requiere que la API vuelva a estar disponible.
                 </Text>
               )}
-              <View style={styles.metrics}>
-                <Text style={styles.metric}>Directorio: {dashboard.directory.length}</Text>
-                <Text style={styles.metric}>Noticias: {dashboard.news.length}</Text>
-                <Text style={styles.metric}>Pendientes: {dashboard.pendingCount}</Text>
+              <View style={styles.homeMetrics}>
+                <Text style={styles.homeMetric}>Colaboradores: {dashboard.directory.length}</Text>
+                <Text style={styles.homeMetric}>Noticias: {dashboard.news.length}</Text>
+                <Text style={styles.homeMetric}>Por sincronizar: {dashboard.pendingCount}</Text>
               </View>
+              <TouchableOpacity style={styles.homeAction} onPress={() => void openDirectory(session)} accessibilityRole="button">
+                <Text style={styles.homeActionText}>Directorio de colaboradores  ›</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.homeAction} onPress={() => setPanel('noticias')} accessibilityRole="button">
+                <Text style={styles.homeActionText}>Noticias institucionales  ›</Text>
+              </TouchableOpacity>
               {dashboard.conflictCount > 0 && (
                 <Text style={styles.conflict}>
                   Conflictos conservados para revisión: {dashboard.conflictCount}
@@ -347,11 +606,148 @@ export default function App() {
           </View>
         )}
       </ScrollView>
+      {session && (
+        <View style={styles.bottomNav}>
+          {([
+            ['inicio', '⌂', 'Inicio'],
+            ['directorio', '♧', 'Directorio'],
+            ['mi-perfil', '♙', 'Tu cuenta'],
+            ['noticias', '▤', 'Noticias'],
+            ['mas', '☰', 'Más'],
+          ] as const).map(([destination, symbol, label]) => {
+            const selected =
+              panel === destination ||
+              (destination === 'directorio' && panel === 'perfil') ||
+              (destination === 'noticias' && panel === 'noticia');
+            return (
+              <TouchableOpacity
+                key={destination}
+                style={styles.navItem}
+                onPress={() => {
+                  if (destination === 'directorio') {
+                    void openDirectory(session);
+                  } else {
+                    setPanel(destination);
+                  }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected }}
+              >
+                <Text style={[styles.navIcon, selected && styles.navSelected]}>{symbol}</Text>
+                <Text style={[styles.navText, selected && styles.navSelected]}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  bottomNav: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E2E2',
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+  },
+  navItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 49,
+  },
+  navIcon: {
+    fontSize: 21,
+    color: '#535A64',
+  },
+  navText: {
+    fontSize: 10,
+    color: '#535A64',
+    marginTop: 2,
+  },
+  navSelected: {
+    color: '#B71C1C',
+    fontWeight: '800',
+  },
+  profileName: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#8E1616',
+    marginTop: 20,
+  },
+  profileDetail: {
+    fontSize: 16,
+    color: '#444444',
+    marginTop: 16,
+  },
+  profileNote: {
+    fontSize: 14,
+    color: '#666666',
+    marginTop: 28,
+    lineHeight: 21,
+  },
+  homeImage: {
+    width: 170,
+    height: 72,
+  },
+  homeEyebrow: {
+    color: '#8E1616',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    textAlign: 'center',
+  },
+  homeTitle: {
+    color: '#222222',
+    fontSize: 26,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 7,
+  },
+  homeName: {
+    color: '#8E1616',
+    fontSize: 19,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 14,
+    marginBottom: 7,
+  },
+  homeMetrics: {
+    marginTop: 20,
+    marginBottom: 6,
+    padding: 14,
+    gap: 9,
+    borderRadius: 12,
+    backgroundColor: '#F5F5F5',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  homeMetric: {
+    color: '#444444',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  homeAction: {
+    backgroundColor: '#B71C1C',
+    borderRadius: 12,
+    minHeight: 56,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 13,
+  },
+  homeActionText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
   safe: { flex: 1, backgroundColor: '#F2F2F2' },
   header: {
     backgroundColor: '#7A0010',
