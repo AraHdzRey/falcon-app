@@ -245,6 +245,37 @@ const withTransaction = async <T>(
   });
 
 export const createModulesRepository = (pool: Pool): ModulesRepository => ({
+  async getAdminDashboard() {
+    const result = await pool.query<{
+      newsPublished: number; newsRetired: number; directoryActive: number;
+      open: number; inProgress: number; resolved: number; closed: number;
+      low: number; medium: number; high: number; critical: number; unclassified: number;
+    }>(`
+      SELECT
+        (SELECT COUNT(*)::int FROM noticias WHERE activo = TRUE) AS "newsPublished",
+        (SELECT COUNT(*)::int FROM noticias WHERE activo = FALSE) AS "newsRetired",
+        (SELECT COUNT(*)::int FROM colaboradores WHERE activo = TRUE) AS "directoryActive",
+        COUNT(*) FILTER (WHERE e.codigo = 'RECEIVED')::int AS open,
+        COUNT(*) FILTER (WHERE e.codigo = 'UNDER_REVIEW')::int AS "inProgress",
+        COUNT(*) FILTER (WHERE e.codigo = 'RESOLVED')::int AS resolved,
+        COUNT(*) FILTER (WHERE e.codigo = 'CLOSED')::int AS closed,
+        COUNT(*) FILTER (WHERE q.gravedad = 'BAJA')::int AS low,
+        COUNT(*) FILTER (WHERE q.gravedad = 'MEDIA')::int AS medium,
+        COUNT(*) FILTER (WHERE q.gravedad = 'ALTA')::int AS high,
+        COUNT(*) FILTER (WHERE q.gravedad = 'CRITICA')::int AS critical,
+        COUNT(*) FILTER (WHERE q.gravedad IS NULL)::int AS unclassified
+      FROM quejas q JOIN estados_queja e ON e.id = q.estado_id
+    `);
+    const row = result.rows[0];
+    if (!row) throw new Error('No se pudieron obtener los indicadores');
+    return {
+      news: { published: row.newsPublished, retired: row.newsRetired },
+      complaints: { open: row.open, inProgress: row.inProgress, resolved: row.resolved, closed: row.closed,
+        severity: { low: row.low, medium: row.medium, high: row.high, critical: row.critical, unclassified: row.unclassified } },
+      directory: { active: row.directoryActive },
+    };
+  },
+
   async listDirectory(filters: DirectoryFilters): Promise<CollaboratorView[]> {
     const search = filters.search ? `%${filters.search}%` : null;
     const area = filters.area ? `%${filters.area}%` : null;

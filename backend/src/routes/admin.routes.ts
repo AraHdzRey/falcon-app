@@ -41,6 +41,15 @@ export const createAdminRouter = (
   const authenticate = requireAuth(authRepository, tokens);
   const administrator = [authenticate, requireRole('administrador')] as const;
 
+  router.get('/admin/dashboard', ...administrator, async (_req, res, next) => {
+    try {
+      const summary = await repository.getAdminDashboard();
+      res.set('Cache-Control', 'no-store').status(200).json({ status: 'ok', summary });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   router.get(
     '/admin/collaborators',
     authenticate,

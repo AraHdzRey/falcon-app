@@ -68,6 +68,30 @@ base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
 
 ## Evidencia y límites
 
+### Etapa 6: panel administrativo
+
+El inicio de un usuario con rol `administrador` presenta indicadores agregados
+de Noticias publicadas y retiradas, colaboradores activos y reportes por estado
+y gravedad, con accesos a Noticias, Falcón te escucha, directorio y perfil.
+`GET /admin/dashboard` exige Bearer vigente y rol `administrador`, responde
+`{ status, summary: { news, complaints, directory } }` y no entrega detalles
+de reportes. Los conteos se calculan en PostgreSQL; el cliente no los guarda
+en SQLite. Si no están disponibles, muestra el estado correspondiente y permite
+reintentar. La pertenencia a TI no concede acceso por sí sola.
+
+La navegación autenticada tiene ocho estados principales para los perfiles
+existentes: inicio, directorio, perfil de colaborador, noticias, detalle de
+noticia, Falcón te escucha, perfil propio y más. El administrador ve el panel
+en inicio; los accesos y acciones dentro de cada módulo dependen de su rol.
+El inicio de sesión es una pantalla independiente sin autenticar. Los subflujos
+y las ventanas de los módulos no están contados como estados principales.
+La validación física Android/iOS sigue pendiente.
+
+Validación de esta etapa: frontend typecheck y lint PASS, 41 pruebas PASS;
+backend typecheck, lint y build PASS, 34 pruebas PASS y 5 omitidas en la
+suite normal. La consulta agregada del dashboard pasó además una prueba
+PostgreSQL real en una base temporal aislada, que se eliminó al finalizar.
+
 En la validación local de los cinco commits se obtuvieron backend typecheck,
 lint y build PASS; backend **33 PASS / 0 FAIL / 4 SKIP** en la suite normal; y
 frontend **38 PASS / 0 FAIL**, con typecheck y lint PASS. Las pruebas de
@@ -114,8 +138,8 @@ director sin esa comprobación.
    recuperación antes de usar datos reales.
 6. Recalcular horas, avance verificable, ruta crítica, holgura y costos con
    evidencia del equipo; validar depreciación y supuestos antes de publicarlos.
-7. Diseñar el dashboard general y demás funcionalidades pendientes en etapas
-   separadas, tras acordar alcance y permisos.
+7. Validar físicamente el dashboard y acordar con la empresa el alcance y los
+   permisos de las funcionalidades administrativas pendientes.
 
 ## Dónde está la documentación
 

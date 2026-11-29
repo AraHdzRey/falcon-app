@@ -30,6 +30,8 @@ import InicioScreen from './src/screens/inicio.screen';
 import MiPerfilScreen from './src/screens/mi-perfil.screen';
 import DetalleNoticiaScreen from './src/screens/detalle-noticia.screen';
 import FalconTeEscuchaScreen from './src/screens/falcon-te-escucha.screen';
+import AdminDashboardScreen from './src/screens/admin-dashboard.screen';
+import { canShowAdminDashboard } from './src/features/admin/dashboard';
 import type { NewsItem , LocalDashboard } from './src/sync/types';
 import {
   cacheProfile,
@@ -446,6 +448,17 @@ export default function App() {
               />
             ) : null}
           </View>
+        ) : session && panel === 'inicio' && canShowAdminDashboard(session.user.role) ? (
+          <AdminDashboardScreen
+            key={session.user.id}
+            name={session.user.name}
+            token={session.token}
+            online={hasConnection}
+            onDirectory={() => void openDirectory(session)}
+            onNews={() => setPanel('noticias')}
+            onProfile={() => setPanel('mi-perfil')}
+            onComplaints={() => setPanel('escucha')}
+          />
         ) : session && panel === 'inicio' ? (
           <InicioScreen
             name={session.user.name}

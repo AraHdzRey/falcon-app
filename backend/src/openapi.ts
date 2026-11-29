@@ -14,6 +14,20 @@ const pageParameters = [
   { in: 'query', name: 'pageSize', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
 ];
 
+const count = { type: 'integer', minimum: 0 };
+const dashboardSummary = {
+  type: 'object', required: ['news', 'complaints', 'directory'], properties: {
+    news: { type: 'object', required: ['published', 'retired'], properties: { published: count, retired: count } },
+    directory: { type: 'object', required: ['active'], properties: { active: count } },
+    complaints: { type: 'object', required: ['open', 'inProgress', 'resolved', 'closed', 'severity'], properties: {
+      open: count, inProgress: count, resolved: count, closed: count,
+      severity: { type: 'object', required: ['low', 'medium', 'high', 'critical', 'unclassified'], properties: {
+        low: count, medium: count, high: count, critical: count, unclassified: count,
+      } },
+    } },
+  },
+};
+
 export const openApiDocument = {
   openapi: '3.1.0',
   info: {
@@ -139,6 +153,7 @@ export const openApiDocument = {
     '/admin/ping': { get: { tags: ['Administration'], summary: 'Comprueba autorización administrativa', security: bearer, responses: { '200': { description: 'Administrador autorizado' }, '403': errorResponse } } },
     '/directory': { get: { tags: ['Directory'], summary: 'Lista colaboradores activos', security: bearer, parameters: [{ in: 'query', name: 'search', schema: { type: 'string' } }, { in: 'query', name: 'area', schema: { type: 'string' } }], responses: { '200': { description: 'Directorio público interno' }, '401': errorResponse } } },
     '/profile/me': { get: { tags: ['Directory'], summary: 'Perfil funcional del colaborador', security: bearer, responses: { '200': { description: 'Perfil funcional' }, '401': errorResponse } } },
+    '/admin/dashboard': { get: { tags: ['Administration'], summary: 'Indicadores agregados para administrador', security: bearer, responses: { '200': { description: 'Conteos agregados sin registros individuales', content: { 'application/json': { schema: { type: 'object', required: ['status', 'summary'], properties: { status: { type: 'string', const: 'ok' }, summary: dashboardSummary } } } } }, '401': errorResponse, '403': errorResponse } } },
     '/admin/collaborators': {
       get: { tags: ['Administration'], summary: 'Lista colaboradores con paginación', security: bearer, parameters: pageParameters, responses: { '200': { description: 'Lista administrativa' }, '403': errorResponse } },
       post: { tags: ['Administration'], summary: 'Crea colaborador y cuenta canónica', security: bearer, requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/CollaboratorCreate' } } } }, responses: { '201': { description: 'Colaborador creado' }, '403': errorResponse, '409': errorResponse } },

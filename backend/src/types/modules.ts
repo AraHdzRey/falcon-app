@@ -169,7 +169,15 @@ export type MutationResult<T> =
   | { status: 'ok'; value: T }
   | { status: 'not_found' | 'conflict' | 'self_action' | 'last_admin' };
 
+export interface AdminDashboardSummary {
+  news: { published: number; retired: number };
+  complaints: { open: number; inProgress: number; resolved: number; closed: number;
+    severity: { low: number; medium: number; high: number; critical: number; unclassified: number } };
+  directory: { active: number };
+}
+
 export interface ModulesRepository {
+  getAdminDashboard(): Promise<AdminDashboardSummary>;
   listDirectory(filters: DirectoryFilters): Promise<CollaboratorView[]>;
   getProfile(userId: number): Promise<ProfileView | null>;
   listCollaborators(page: number, pageSize: number): Promise<{

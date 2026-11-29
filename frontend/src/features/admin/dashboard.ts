@@ -1,0 +1,47 @@
+import { normalizeApiUrl } from '../../api/client';
+
+export interface AdminDashboardSummary {
+  news: { published: number; retired: number };
+  complaints: { open: number; inProgress: number; resolved: number; closed: number;
+    severity: { low: number; medium: number; high: number; critical: number; unclassified: number } };
+  directory: { active: number };
+}
+
+export class DashboardError extends Error {
+  constructor(public readonly kind: 'session' | 'permission' | 'network' | 'response') {
+    super(kind);
+  }
+}
+
+export function parseDashboardSummary(body: unknown): AdminDashboardSummary {
+  if (!body || typeof body !== 'object' || !('summary' in body)) throw new DashboardError('response');
+  const summary = body.summary as AdminDashboardSummary | null;
+  if (!summary?.news || !summary.complaints?.severity || !summary.directory) throw new DashboardError('response');
+  const values = [summary.news.published, summary.news.retired, summary.directory.active,
+    summary.complaints.open, summary.complaints.inProgress, summary.complaints.resolved, summary.complaints.closed,
+    ...Object.values(summary.complaints.severity)];
+  const severity = summary.complaints.severity;
+  if (Object.keys(severity).length !== 5 || !['low', 'medium', 'high', 'critical', 'unclassified'].every((key) => key in severity) ||
+      !values.every((value) => Number.isSafeInteger(value) && value >= 0)) throw new DashboardError('response');
+  return summary;
+}
+
+export async function fetchAdminDashboard(token: string): Promise<AdminDashboardSummary> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    let response: Response;
+    try {
+      response = await fetch(`${normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL)}/admin/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+      });
+    } catch { throw new DashboardError('network'); }
+    if (response.status === 401) throw new DashboardError('session');
+    if (response.status === 403) throw new DashboardError('permission');
+    if (!response.ok) throw new DashboardError('response');
+    try { return parseDashboardSummary(await response.json()); }
+    catch { throw new DashboardError('response'); }
+  } finally { clearTimeout(timer); }
+}
+
+export const canShowAdminDashboard = (role: string): boolean => role === 'administrador';
