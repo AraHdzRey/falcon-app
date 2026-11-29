@@ -177,7 +177,9 @@ export const pullSyncChanges = async (
     !('directory' in body) ||
     !Array.isArray(body.directory) ||
     !('news' in body) ||
-    !Array.isArray(body.news)
+    !Array.isArray(body.news) ||
+    ('removedNewsIds' in body && (!Array.isArray(body.removedNewsIds) ||
+      !body.removedNewsIds.every((id: unknown) => typeof id === 'string')))
   ) {
     throw new Error('La API devolvió una sincronización inválida.');
   }

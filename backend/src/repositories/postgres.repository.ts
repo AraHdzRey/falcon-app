@@ -150,42 +150,51 @@ export const createPostgresRepository = (
     user: SessionUser,
     sinceVersion: number,
   ): Promise<SyncSnapshot> {
-    const [stateResult, directoryResult, newsResult] = await Promise.all([
-      pool.query<{ version: string }>(
-        'SELECT version::text FROM sync_state WHERE id = 1',
-      ),
-      pool.query<DirectoryEntry>(`
-        SELECT
-          c.id::int AS id,
-          c.numero_empleado AS "employeeId",
-          c.nombre AS name,
-          COALESCE(
-            (ARRAY_AGG(r.codigo ORDER BY ur.es_principal DESC, r.id)
-              FILTER (WHERE r.codigo IS NOT NULL))[1],
-            'colaborador'
-          ) AS role,
-          c.actualizado_en::text AS "updatedAt"
-        FROM colaboradores AS c
-        LEFT JOIN usuarios AS u ON u.colaborador_id = c.id AND u.activo = TRUE
-        LEFT JOIN usuario_roles AS ur ON ur.usuario_id = u.id
-        LEFT JOIN roles AS r ON r.id = ur.rol_id
-        WHERE c.activo = TRUE
-        GROUP BY c.id
-        ORDER BY c.nombre, c.id
-      `),
-      pool.query<NewsItem>(
-        `SELECT
-           id::text,
-           titulo AS title,
-           contenido AS body,
-           version::int,
-           actualizado_en::text AS "updatedAt"
-         FROM noticias
-         WHERE activo = TRUE AND version > $1
-         ORDER BY version, id`,
-        [sinceVersion],
-      ),
-    ]);
+    const client = await pool.connect();
+    try {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const stateResult = await client.query<{ version: string }>(
+          'SELECT version::text FROM sync_state WHERE id = 1',
+        );
+    const directoryResult = await client.query<DirectoryEntry>(`
+          SELECT
+            c.id::int AS id,
+            c.numero_empleado AS "employeeId",
+            c.nombre AS name,
+            COALESCE(
+              (ARRAY_AGG(r.codigo ORDER BY ur.es_principal DESC, r.id)
+                FILTER (WHERE r.codigo IS NOT NULL))[1],
+              'colaborador'
+            ) AS role,
+            c.actualizado_en::text AS "updatedAt"
+          FROM colaboradores AS c
+          LEFT JOIN usuarios AS u ON u.colaborador_id = c.id AND u.activo = TRUE
+          LEFT JOIN usuario_roles AS ur ON ur.usuario_id = u.id
+          LEFT JOIN roles AS r ON r.id = ur.rol_id
+          WHERE c.activo = TRUE
+          GROUP BY c.id
+          ORDER BY c.nombre, c.id
+        `);
+    const newsResult = await client.query<NewsItem>(
+          `SELECT
+             id::text,
+             titulo AS title,
+             contenido AS body,
+             version::int,
+             actualizado_en::text AS "updatedAt"
+           FROM noticias
+           WHERE activo = TRUE AND version > $1
+           ORDER BY version, id`,
+          [sinceVersion],
+        );
+    const removedNewsResult = await client.query<{ id: string }>(
+          `SELECT id::text
+           FROM noticias
+           WHERE activo = FALSE AND version > $1
+           ORDER BY version, id`,
+          [sinceVersion],
+        );
+    await client.query('COMMIT');
     return {
       serverVersion: Number(stateResult.rows[0]?.version ?? 0),
       profile: {
@@ -197,7 +206,14 @@ export const createPostgresRepository = (
       },
       directory: directoryResult.rows,
       news: newsResult.rows,
+      removedNewsIds: removedNewsResult.rows.map((row) => row.id),
     };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   },
 
   async applyOperations(
@@ -208,6 +224,8 @@ export const createPostgresRepository = (
     const results: OperationResult[] = [];
     try {
       await client.query('BEGIN');
+      // Serialize version allocation before acquiring any news row locks.
+      await client.query('SELECT version FROM sync_state WHERE id = 1 FOR UPDATE');
       for (const operation of operations) {
         const previous = await client.query<{
           estado: 'applied' | 'conflict';
@@ -220,9 +238,9 @@ export const createPostgresRepository = (
         if (previous.rows[0]) {
           const current = previous.rows[0].estado === 'conflict'
             ? (
-                await client.query<NewsItem>(
+                await client.query<NewsItem & { active: boolean }>(
                   `SELECT id::text, titulo AS title, contenido AS body,
-                          version::int, actualizado_en::text AS "updatedAt"
+                          version::int, actualizado_en::text AS "updatedAt", activo AS active
                    FROM noticias WHERE id = $1`,
                   [operation.payload.id],
                 )
@@ -235,20 +253,21 @@ export const createPostgresRepository = (
             version: previous.rows[0].applied_version
               ? Number(previous.rows[0].applied_version)
               : null,
-            current,
+            current: current?.active === false ? undefined : current,
+            removed: current?.active === false,
           });
           continue;
         }
 
-        const existing = await client.query<NewsItem>(
+        const existing = await client.query<NewsItem & { active: boolean }>(
           `SELECT id::text, titulo AS title, contenido AS body,
-                  version::int, actualizado_en::text AS "updatedAt"
+                  version::int, actualizado_en::text AS "updatedAt", activo AS active
            FROM noticias WHERE id = $1 FOR UPDATE`,
           [operation.payload.id],
         );
         const current = existing.rows[0];
         const conflict = current
-          ? operation.baseVersion !== current.version
+          ? !current.active || operation.baseVersion !== current.version
           : operation.baseVersion !== null;
         if (conflict) {
           await client.query(
@@ -268,7 +287,8 @@ export const createPostgresRepository = (
             id: operation.id,
             status: 'conflict',
             version: current?.version ?? null,
-            current,
+            current: current?.active === false ? undefined : current,
+            removed: current?.active === false,
           });
           continue;
         }

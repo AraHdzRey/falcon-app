@@ -210,7 +210,9 @@ export const applyOperationResults = async (
            WHERE id = ?`,
           result.id,
         );
-        if (result.current) {
+        if (result.removed) {
+          await transaction.runAsync('DELETE FROM news_cache WHERE id = ?', payload.id);
+        } else if (result.current) {
           await transaction.runAsync(
             `INSERT INTO news_cache
                (id, title, body, version, updated_at, pending)
@@ -266,6 +268,9 @@ export const applySyncSnapshot = async (
         entry.role,
         entry.updatedAt,
       );
+    }
+    for (const id of snapshot.removedNewsIds ?? []) {
+      await transaction.runAsync('DELETE FROM news_cache WHERE id = ?', id);
     }
     for (const news of snapshot.news) {
       await transaction.runAsync(
