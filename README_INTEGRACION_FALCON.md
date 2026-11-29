@@ -68,6 +68,24 @@ base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
 
 ## Evidencia y límites
 
+### Etapa 7: Docker y Render
+
+- **Implementado:** Dockerfile de API, Compose con PostgreSQL aislado y volumen,
+  comprobaciones de salud, soporte `DATABASE_URL` y seed limitado a una base
+  Docker vacía. No se ejecutan migraciones ni seed automáticamente.
+- **Probado:** typecheck, lint, build y pruebas automatizadas de backend;
+  typecheck, lint y pruebas de frontend; validación sintáctica de Compose.
+- **Preparado:** blueprint para un servicio web y PostgreSQL en Render; la
+  conexión interna propuesta no usa TLS y el JWT se configura como secreto.
+- **Pendiente:** comprobar build y funcionamiento con el motor Docker, validar
+  persistencia e integración real, y resolver un método autorizado para
+  inicializar la base privada de Render. La capa gratuita no ofrece shell ni
+  jobs puntuales. También debe validarse el limitador de login detrás del proxy
+  de Render. Render no se ha desplegado ni verificado.
+
+Las instrucciones, límites y riesgos se encuentran en la
+[guía de demostración](README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación).
+
 ### Etapa 6: panel administrativo
 
 El inicio de un usuario con rol `administrador` presenta indicadores agregados
