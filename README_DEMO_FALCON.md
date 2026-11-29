@@ -1001,3 +1001,38 @@ validación TLS/proxy; no se ha creado ni desplegado ningún recurso remoto.
 La descarga de PDF en Expo Web usa Bearer y una URL de objeto temporal; requiere
 que el origen Web esté en `CORS_ORIGINS`. Las pruebas físicas nativas pendientes
 no se sustituyen por las pruebas automatizadas.
+
+### Expo Web y validación local
+
+Las dependencias Web se instalan con `npm ci` desde `frontend/`. Con la API local
+activa y `CORS_ORIGINS` incluyendo `http://localhost:8081`, arranque desde
+`frontend/`:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL = 'http://127.0.0.1:33174'
+npm run web
+```
+
+Ajuste el puerto si la API usa otro. Para el modo PostgreSQL local, configure
+`FALCON_API_PORT=33174` y `CORS_ORIGINS=http://localhost:8081` antes del
+`docker compose ... up` descrito arriba. `http://127.0.0.1:33174/health` y
+`/health/db` deben devolver 200. La contraseña de la base se facilita sólo a la
+API; nunca se introduce en Expo.
+
+En Web, la sesión se conserva sólo en memoria: al recargar hay que iniciar sesión
+otra vez. iOS y Android siguen usando SecureStore. Expo SQLite en Web requiere
+WASM y cabeceras COOP/COEP, configuradas para el servidor Metro local. Su soporte
+Web es experimental y no implementa transacciones exclusivas; actualmente la
+sincronización puede mostrar desconexión aunque la API responda. No se debe
+considerar validado el funcionamiento offline de Web.
+
+Para detener sólo la API del modo local, conservando bases y volúmenes, vuelva a
+establecer las variables de la sesión y ejecute:
+
+```powershell
+docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
+```
+
+La descarga PDF Web fue probada en Edge mediante una sesión de prueba simulada y
+una API real conectada a una base Docker sintética. La autorización sigue en la
+API; sin token devuelve 401. La prueba no usó reportes de `falcon_db`.

@@ -78,13 +78,17 @@ base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
   Docker aislada, migraciones 001–004, seed sintético, endpoints y persistencia
   tras reiniciar. También se verificó una conexión autenticada de sólo lectura
   desde un contenedor al PostgreSQL local, sin cambios en esa base. El volumen
-  de prueba se conserva.
+  de prueba se conserva. La API Docker se validó también con `falcon_db`
+  mediante una transacción de sólo lectura. En Edge se abrió un PDF sintético
+  con sesión simulada y API real aislada.
 - **Preparado:** blueprint para un servicio web y PostgreSQL en Render; la
   conexión interna propuesta no usa TLS y el JWT se configura como secreto.
 - **Pendiente:** probar el inicializador externo sobre una base demo Render real. La capa
   gratuita no ofrece shell ni jobs puntuales. La configuración de un salto del
   proxy tiene pruebas simuladas; su topología y límite deben validarse en Render
-  antes de exponer la demo. Render no se ha desplegado ni verificado.
+  antes de exponer la demo. Render no se ha desplegado ni verificado. En Web,
+  la sesión vive sólo en memoria y la sincronización SQLite queda pendiente: la
+  transacción exclusiva usada por el proyecto no es compatible con Web.
 
 Las instrucciones, límites y riesgos se encuentran en la
 [guía de demostración](README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación).
