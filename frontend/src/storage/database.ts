@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import { removeRetiredNews } from './news-cache';
 import * as SQLite from 'expo-sqlite';
 import { assertSnapshotOwner, databaseNameForUser } from './account-scope';
 import type { FalconUser } from '../api/client';
@@ -211,7 +212,7 @@ export const applyOperationResults = async (
           result.id,
         );
         if (result.removed) {
-          await transaction.runAsync('DELETE FROM news_cache WHERE id = ?', payload.id);
+          await removeRetiredNews(transaction, [payload.id]);
         } else if (result.current) {
           await transaction.runAsync(
             `INSERT INTO news_cache
@@ -269,9 +270,6 @@ export const applySyncSnapshot = async (
         entry.updatedAt,
       );
     }
-    for (const id of snapshot.removedNewsIds ?? []) {
-      await transaction.runAsync('DELETE FROM news_cache WHERE id = ?', id);
-    }
     for (const news of snapshot.news) {
       await transaction.runAsync(
         `INSERT INTO news_cache
@@ -290,6 +288,7 @@ export const applySyncSnapshot = async (
         news.updatedAt,
       );
     }
+    await removeRetiredNews(transaction, snapshot.removedNewsIds ?? []);
     await transaction.runAsync(
       `INSERT INTO sync_metadata (key, value) VALUES ('server_version', ?)
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
@@ -301,6 +300,14 @@ export const applySyncSnapshot = async (
       now,
     );
   });
+};
+
+export const removeCachedNews = async (
+  userId: number,
+  id: string,
+): Promise<void> => {
+  const db = await database(userId);
+  await removeRetiredNews(db, [id]);
 };
 
 export const markPendingSyncFailure = async (userId: number, message: string): Promise<void> => {
