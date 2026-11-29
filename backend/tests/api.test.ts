@@ -450,7 +450,7 @@ class FakeModulesRepository implements ModulesRepository {
   }
 }
 
-const setup = () => {
+const setup = (trustRenderProxy = false) => {
   const repository = new FakeRepository();
   const modulesRepository = new FakeModulesRepository();
   repository.newsProvider = () => modulesRepository.newsItems;
@@ -462,9 +462,41 @@ const setup = () => {
     modulesRepository,
     tokens,
     corsOrigins: ['http://localhost:8081'],
+    trustRenderProxy,
   });
   return { app, repository, modulesRepository, tokens };
 };
+
+test('proxy Render: cabeceras falsificadas no evaden el límite de login', async () => {
+  const { app } = setup(true);
+  for (let i = 0; i < 5; i++) {
+    const response = await request(app).post('/auth/login')
+      .set('X-Forwarded-For', `198.51.100.${i + 1}, 203.0.113.7`)
+      .send({ employeeId: '', password: '' });
+    assert.equal(response.status, 400);
+  }
+  const blocked = await request(app).post('/auth/login')
+    .set('X-Forwarded-For', '192.0.2.99, 203.0.113.7')
+    .send({ employeeId: '', password: '' });
+  assert.equal(blocked.status, 429);
+  const other = await request(app).post('/auth/login')
+    .set('X-Forwarded-For', '198.51.100.1, 203.0.113.8')
+    .send({ employeeId: '', password: '' });
+  assert.equal(other.status, 400);
+});
+
+test('CORS permite Bearer para PDF solo desde el origen web autorizado', async () => {
+  const { app } = setup();
+  const allowed = await request(app).options('/admin/complaints/report.pdf')
+    .set('Origin', 'http://localhost:8081').set('Access-Control-Request-Method', 'GET')
+    .set('Access-Control-Request-Headers', 'authorization');
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers['access-control-allow-origin'], 'http://localhost:8081');
+  assert.match(String(allowed.headers['access-control-allow-headers']), /authorization/i);
+  const forbidden = await request(app).options('/admin/complaints/report.pdf')
+    .set('Origin', 'https://untrusted.example').set('Access-Control-Request-Method', 'GET');
+  assert.equal(forbidden.headers['access-control-allow-origin'], undefined);
+});
 
 test('dashboard solo permite administrador vigente y devuelve únicamente indicadores', async () => {
   const { app, repository, tokens } = setup();

@@ -22,6 +22,7 @@ export interface AppDependencies {
   modulesRepository: ModulesRepository;
   tokens: TokenService;
   corsOrigins?: string[];
+  trustRenderProxy?: boolean;
 }
 
 export const createApp = (dependencies: AppDependencies) => {
@@ -29,7 +30,7 @@ export const createApp = (dependencies: AppDependencies) => {
   const origins = new Set(dependencies.corsOrigins ?? []);
 
   app.disable('x-powered-by');
-  app.set('trust proxy', false);
+  app.set('trust proxy', dependencies.trustRenderProxy ? 1 : false);
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(
     cors({
@@ -123,8 +124,9 @@ export const createApp = (dependencies: AppDependencies) => {
   });
 
   const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
+    void error;
     void _next;
-    console.error('FALCÓN API error:', error);
+    console.error('FALCÓN API: error interno');
     res.status(500).json({
       status: 'error',
       message: 'Error interno del servidor',

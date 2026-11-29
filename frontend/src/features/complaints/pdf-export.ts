@@ -1,9 +1,12 @@
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
+import { downloadWebPdf } from './pdf-web';
 import { downloadAndSharePdf, PDF_CACHE_PREFIX, PDF_RETENTION_MS } from './pdf-flow';
 
 export async function cleanupExpiredComplaintPdfs(): Promise<void> {
+  if (Platform.OS === 'web') return;
   const directory = FileSystem.cacheDirectory;
   if (!directory) return;
   const names = await FileSystem.readDirectoryAsync(directory);
@@ -17,6 +20,7 @@ export async function cleanupExpiredComplaintPdfs(): Promise<void> {
 }
 
 export async function exportComplaintPdf(url: string, token: string): Promise<void> {
+  if (Platform.OS === 'web') return downloadWebPdf(url, token);
   const directory = FileSystem.cacheDirectory;
   if (!directory) throw new Error('No está disponible el almacenamiento temporal.');
   await cleanupExpiredComplaintPdfs().catch(() => undefined);

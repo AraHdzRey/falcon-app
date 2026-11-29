@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { loadConfig } from '../src/config/env';
+import { parseRenderDemoTarget } from '../src/scripts/render-init';
 
 test('configuración admite URL de base y conserva variables locales', () => {
   const original = { ...process.env };
@@ -24,6 +25,20 @@ test('configuración admite URL de base y conserva variables locales', () => {
     process.env.DB_SSL_MODE = 'unsafe';
     assert.throws(() => loadConfig(), /DB_SSL_MODE/);
   } finally { process.env = original; }
+});
+
+test('inicializador acepta solo el host Render confirmado y la base demo con TLS', () => {
+  const host = 'dpg-synthetic.oregon-postgres.render.com';
+  const target = parseRenderDemoTarget(`postgresql://dummy:synthetic@${host}/falcon_render_demo?sslmode=require`, host);
+  assert.equal(target.database, 'falcon_render_demo');
+  assert.deepEqual(target.ssl, { rejectUnauthorized: true });
+  for (const url of [`postgresql://dummy:synthetic@${host}/falcon_db`, `postgresql://dummy:synthetic@${host}/falcon_test`,
+    `postgresql://dummy:synthetic@${host}/falcon_render_demo?sslmode=disable`,
+    'postgresql://dummy:synthetic@127.0.0.1/falcon_render_demo',
+    'postgresql://dummy:synthetic@render.com.attacker.invalid/falcon_render_demo']) {
+    assert.throws(() => parseRenderDemoTarget(url, host));
+  }
+  assert.throws(() => parseRenderDemoTarget(`postgresql://dummy:synthetic@${host}/falcon_render_demo`, 'different.oregon-postgres.render.com'));
 });
 
 test('seed Docker rechaza bases locales protegidas antes de conectar', () => {

@@ -72,16 +72,19 @@ base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
 
 - **Implementado:** Dockerfile de API, Compose con PostgreSQL aislado y volumen,
   comprobaciones de salud, soporte `DATABASE_URL` y seed limitado a una base
-  Docker vacía. No se ejecutan migraciones ni seed automáticamente.
-- **Probado:** typecheck, lint, build y pruebas automatizadas de backend;
-  typecheck, lint y pruebas de frontend; validación sintáctica de Compose.
+  Docker vacía, modo opcional para PostgreSQL local y descarga PDF Web con
+  Bearer. No se ejecutan migraciones ni seed automáticamente.
+- **Probado:** suites de backend y frontend; Compose y build Docker; en una base
+  Docker aislada, migraciones 001–004, seed sintético, endpoints y persistencia
+  tras reiniciar. También se verificó una conexión autenticada de sólo lectura
+  desde un contenedor al PostgreSQL local, sin cambios en esa base. El volumen
+  de prueba se conserva.
 - **Preparado:** blueprint para un servicio web y PostgreSQL en Render; la
   conexión interna propuesta no usa TLS y el JWT se configura como secreto.
-- **Pendiente:** comprobar build y funcionamiento con el motor Docker, validar
-  persistencia e integración real, y resolver un método autorizado para
-  inicializar la base privada de Render. La capa gratuita no ofrece shell ni
-  jobs puntuales. También debe validarse el limitador de login detrás del proxy
-  de Render. Render no se ha desplegado ni verificado.
+- **Pendiente:** probar el inicializador externo sobre una base demo Render real. La capa
+  gratuita no ofrece shell ni jobs puntuales. La configuración de un salto del
+  proxy tiene pruebas simuladas; su topología y límite deben validarse en Render
+  antes de exponer la demo. Render no se ha desplegado ni verificado.
 
 Las instrucciones, límites y riesgos se encuentran en la
 [guía de demostración](README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación).

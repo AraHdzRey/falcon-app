@@ -939,10 +939,65 @@ con un periodo de gracia documentado antes de su eliminación. La disponibilidad
 cuotas y posibles cargos deben revisarse de nuevo al activar. Véanse [planes
 gratuitos](https://render.com/docs/free) y [precios](https://render.com/pricing).
 
-No hay migraciones ni seed automáticos en Render. La inicialización controlada
-requiere un mecanismo autorizado con acceso a la red privada y debe validarse
-antes del despliegue; no habilite acceso público a PostgreSQL para sortearlo.
-El seed Docker incluido rechaza Render. No copie `falcon_db`, respaldos ni datos
-reales. Para recuperación, mantenga copias autorizadas de datos sintéticos y
+No hay migraciones ni seed automáticos en Render. La inicialización externa
+requiere autorización separada y una base nueva y vacía `falcon_render_demo`.
+En Networking habilite temporalmente únicamente la IP pública actual del equipo
+en CIDR /32, nunca acceso global; el blueprint usa `ipAllowList: []`. Tras la
+inicialización, elimine inmediatamente la regla temporal y confirme que la lista
+quede vacía. La conexión interna del servicio sigue disponible.
+
+En `backend/`, tras `npm ci` y `npm run build`, ejecute:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\initialize-render-demo.ps1
+```
+
+El script solicita en consola el host externo exacto del panel, la URL externa
+completa mediante entrada oculta, una contraseña sintética y una confirmación.
+Sólo acepta una URL de host PostgreSQL externo de Render coincidente y base
+`falcon_render_demo`; rechaza bases con tablas existentes. Verifica certificado
+y hostname mediante TLS, identidad y cifrado antes de escribir, aplica 001–004
+y el seed en una transacción y comprueba los conteos. Si falla, deténgase y revise
+el destino: no publique la URL ni los secretos. Este procedimiento no se ha
+probado aún contra Render real. El seed Docker incluido rechaza Render. No copie
+`falcon_db`, respaldos ni datos reales. Para recuperación, mantenga copias autorizadas de datos sintéticos y
 verifique un procedimiento de restauración aislado antes de depender del servicio;
 la instancia gratuita no sustituye una política de respaldos.
+
+El blueprint habilita un salto de proxy confiable exclusivamente en producción.
+Esto supone que Render añade la IP real al final de `X-Forwarded-For` y que no
+hay acceso directo al contenedor. Las pruebas automatizadas verifican ese modelo;
+antes de exponer la demo debe probarse en Render que los encabezados enviados por
+el cliente no permitan evadir el límite de login. Si la topología difiere, no
+se debe activar el despliegue hasta ajustar la configuración. El límite en
+memoria se reinicia al reiniciar la instancia.
+
+### Modo opcional: API Docker con PostgreSQL existente
+
+`compose.local-postgres.yaml` configura `DB_HOST=host.docker.internal` y
+`DB_NAME=falcon_db`; desactiva la dependencia del contenedor PostgreSQL y no
+aplica migraciones ni seeds. Este modo depende de que Docker Desktop pueda
+alcanzar el puerto del host y de que PostgreSQL y la autenticación autoricen la
+conexión. Si PostgreSQL escucha sólo en `127.0.0.1`, la conectividad desde un
+contenedor puede fallar. No cambie `listen_addresses`, `pg_hba.conf` ni el
+firewall sin una revisión y autorización separadas; prefiera el modo aislado.
+
+En una sesión PowerShell con la función `Read-FalconSecret` anterior:
+
+```powershell
+$env:FALCON_DOCKER_DB_PASSWORD = 'no-utilizada-en-este-modo'
+$env:FALCON_DOCKER_JWT_SECRET = Read-FalconSecret 'JWT_SECRET de al menos 64 caracteres'
+$env:FALCON_LOCAL_DB_PASSWORD = Read-FalconSecret 'Contraseña del PostgreSQL local'
+$env:FALCON_LOCAL_DB_USER = 'postgres'
+docker compose -f compose.yaml -f compose.local-postgres.yaml config --quiet
+docker compose -f compose.yaml -f compose.local-postgres.yaml up -d --no-deps api
+curl.exe -i http://127.0.0.1:3000/health/db
+```
+
+No ejecute migraciones ni seeds sobre la base existente desde este modo sin una
+instrucción expresa separada. Para PostgreSQL remoto compartido en Render se
+necesitan una base demo autorizada, `DATABASE_URL` interna, reglas de acceso y
+validación TLS/proxy; no se ha creado ni desplegado ningún recurso remoto.
+La descarga de PDF en Expo Web usa Bearer y una URL de objeto temporal; requiere
+que el origen Web esté en `CORS_ORIGINS`. Las pruebas físicas nativas pendientes
+no se sustituyen por las pruebas automatizadas.

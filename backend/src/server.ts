@@ -16,6 +16,7 @@ const app = createApp({
   modulesRepository,
   tokens: createTokenService(config.jwtSecret),
   corsOrigins: config.corsOrigins,
+  trustRenderProxy: config.nodeEnv === 'production' && process.env.FALCON_RENDER_PROXY === '1',
 });
 
 // Physical Expo clients reach the development API through the active LAN address.
