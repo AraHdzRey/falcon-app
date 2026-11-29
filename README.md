@@ -19,6 +19,12 @@
 > levantar la API, ejecutar Expo, conectar un celular y realizar una
 > demostración completa de FALCÓN.
 
+> [!IMPORTANT]
+> ## [🧭 ESTADO DE LA INTEGRACIÓN Y TRABAJO PENDIENTE](README_INTEGRACION_FALCON.md)
+>
+> Consulta las cinco etapas, la evidencia, las diferencias con V6 y las
+> decisiones funcionales pendientes antes de planificar cambios.
+
 Aplicación móvil de gestión con frontend React Native/Expo, API REST local en
 Node.js/TypeScript y PostgreSQL como fuente central de verdad. SQLite funciona
 únicamente como caché y outbox offline en cada dispositivo.
