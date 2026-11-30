@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import {
   deactivateNews,
+  createNewsOnline,
   getMe,
   login,
   logout,
@@ -47,6 +49,7 @@ import {
   type StoredSession,
 } from './src/storage/session';
 import { runSynchronization } from './src/sync/engine';
+import { clearWebDashboard } from './src/storage/database.web';
 
 type ConnectivityState = 'initializing' | 'online' | 'offline' | 'syncing';
 
@@ -178,6 +181,7 @@ export default function App() {
       setSelectedPerson(null);
       setSelectedNews(null);
       setDashboard(EMPTY_DASHBOARD);
+      if (Platform.OS === 'web') clearWebDashboard(session.user.id);
       void clearSecureSession();
       setSession(null);
       setHasConnection(false);
@@ -235,6 +239,7 @@ export default function App() {
     setSelectedNews(null);
     setSession(null);
     setDashboard(EMPTY_DASHBOARD);
+    if (Platform.OS === 'web') clearWebDashboard(session.user.id);
     setDraftTitle('');
     setDraftBody('');
     setConnectivity('syncing');
@@ -262,7 +267,8 @@ export default function App() {
     if (!session || sessionRef.current !== session ||
         !canCreateNews) return;
 
-    await queueDemoNews(session.user.id, title, body);
+    if (Platform.OS === 'web') await createNewsOnline(session.token, { title, body });
+    else await queueDemoNews(session.user.id, title, body);
     setDraftTitle('');
     setDraftBody('');
     await refreshLocal(session);
@@ -279,7 +285,8 @@ export default function App() {
       ) {
         throw new Error('No tienes permisos para publicar noticias.');
       }
-      await queueDemoNews(activeSession.user.id, input.title, input.body);
+      if (Platform.OS === 'web') await createNewsOnline(activeSession.token, input);
+      else await queueDemoNews(activeSession.user.id, input.title, input.body);
       await refreshLocal(activeSession);
       void synchronize(activeSession);
     },
@@ -479,7 +486,7 @@ export default function App() {
               <Text style={styles.detail}>Rol: {session.user.role}</Text>
               {connectivity === 'offline' && (
                 <Text style={styles.warning}>
-                  Trabajando con la última copia sincronizada. Un login nuevo
+                  {Platform.OS === 'web' ? 'Sin conexión: los datos en línea no están disponibles. ' : 'Trabajando con la última copia sincronizada. '}Un login nuevo
                   requiere que la API vuelva a estar disponible.
                 </Text>
               )}
@@ -522,8 +529,7 @@ export default function App() {
             {canCreateNews && <View style={styles.card}>
               <Text style={styles.sectionTitle}>Operación de prueba</Text>
               <Text style={styles.help}>
-                Se guarda primero en SQLite. Si no hay API, permanece marcada
-                como PENDIENTE DE SINCRONIZACIÓN.
+                {Platform.OS === 'web' ? 'Se publica en línea mediante la API.' : 'Se guarda primero en SQLite. Si no hay API, permanece marcada como PENDIENTE DE SINCRONIZACIÓN.'}
               </Text>
               <TextInput
                 style={styles.input}
@@ -613,8 +619,7 @@ export default function App() {
               )}
             </TouchableOpacity>
             <Text style={styles.help}>
-              Las contraseñas nunca se guardan localmente. Sólo una sesión ya
-              validada y vigente puede reutilizar la caché offline.
+              {Platform.OS === 'web' ? 'La sesión Web sólo permanece en memoria y requiere conexión.' : 'Las contraseñas nunca se guardan localmente. Sólo una sesión ya validada y vigente puede reutilizar la caché offline.'}
             </Text>
           </View>
         )}
