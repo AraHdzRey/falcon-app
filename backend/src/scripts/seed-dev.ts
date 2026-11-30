@@ -32,7 +32,7 @@ export const runSeed = async (): Promise<void> => {
     for (const [code, name] of seedRoles) {
       await client.query(
         `INSERT INTO roles (codigo, nombre)
-         VALUES ($1, $2)
+         SELECT $1::varchar, $2::varchar WHERE NOT EXISTS (SELECT 1 FROM roles WHERE codigo = $1::varchar)
          ON CONFLICT (codigo) DO NOTHING`,
         [code, name],
       );
@@ -43,7 +43,8 @@ export const runSeed = async (): Promise<void> => {
       const collaboratorResult = await client.query<{ id: number }>(
         `INSERT INTO colaboradores
            (numero_empleado, nombre, correo, puesto, area, activo)
-         VALUES ($1, $2, $3, $4, $5, TRUE)
+         SELECT $1::varchar, $2::varchar, $3::varchar, $4::varchar, $5::varchar, TRUE
+         WHERE NOT EXISTS (SELECT 1 FROM colaboradores WHERE numero_empleado = $1::varchar)
          ON CONFLICT (numero_empleado) DO NOTHING
          RETURNING id`,
         [
@@ -64,7 +65,8 @@ export const runSeed = async (): Promise<void> => {
       const userResult = await client.query<{ id: number }>(
         `INSERT INTO usuarios
            (colaborador_id, password_hash, activo, token_version)
-         VALUES ($1, $2, TRUE, 0)
+         SELECT $1::bigint, $2::varchar, TRUE, 0
+         WHERE NOT EXISTS (SELECT 1 FROM usuarios WHERE colaborador_id = $1::bigint)
          ON CONFLICT (colaborador_id) DO NOTHING
          RETURNING id`,
         [collaboratorId, passwordHash],
@@ -89,7 +91,7 @@ export const runSeed = async (): Promise<void> => {
     for (const [code, name] of seedComplaintCategories) {
       const result = await client.query<{ id: number }>(
         `INSERT INTO categorias_queja (codigo, nombre, activo)
-         VALUES ($1, $2, TRUE)
+         SELECT $1::varchar, $2::varchar, TRUE WHERE NOT EXISTS (SELECT 1 FROM categorias_queja WHERE codigo = $1::varchar)
          ON CONFLICT (codigo) DO NOTHING
          RETURNING id`,
         [code, name],
@@ -103,7 +105,8 @@ export const runSeed = async (): Promise<void> => {
     }
     await client.query(
       `INSERT INTO categorias_queja (codigo, nombre, activo)
-       VALUES ('SUGERENCIA', 'Sugerencia', FALSE)
+       SELECT 'SUGERENCIA', 'Sugerencia', FALSE
+       WHERE NOT EXISTS (SELECT 1 FROM categorias_queja WHERE codigo = 'SUGERENCIA')
        ON CONFLICT (codigo) DO NOTHING`,
     );
 
@@ -111,7 +114,7 @@ export const runSeed = async (): Promise<void> => {
     for (const [code, name, order] of seedComplaintStatuses) {
       const result = await client.query<{ id: number }>(
         `INSERT INTO estados_queja (codigo, nombre, orden)
-         VALUES ($1, $2, $3)
+         SELECT $1::varchar, $2::varchar, $3::integer WHERE NOT EXISTS (SELECT 1 FROM estados_queja WHERE codigo = $1::varchar)
          ON CONFLICT (codigo) DO NOTHING
          RETURNING id`,
         [code, name, order],

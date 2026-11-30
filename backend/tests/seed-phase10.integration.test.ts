@@ -53,6 +53,10 @@ test('seed sintético real: integridad, idempotencia y conservación de cambios'
           const rows = await pool.query<{ data: string }>(`SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text AS data FROM ${table} t`);
           digest.update(rows.rows[0]!.data);
         }
+        const sequences = await pool.query<{ name: string; value: string | null }>(
+          "SELECT sequencename AS name, last_value::text AS value FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename",
+        );
+        digest.update(JSON.stringify(sequences.rows));
         return digest.digest('hex');
       };
       const before = await snapshot();
@@ -60,6 +64,6 @@ test('seed sintético real: integridad, idempotencia y conservación de cambios'
       assert.equal(await snapshot(), before, 'El segundo seed alteró datos existentes');
       const versions = await pool.query<{ version: string; maximum: string }>('SELECT (SELECT version::text FROM sync_state WHERE id=1) AS version, (SELECT MAX(version)::text FROM noticias) AS maximum');
       assert.equal(Number(versions.rows[0]!.version) >= Number(versions.rows[0]!.maximum), true);
-      console.log('PHASE10: migrations, synthetic seed, referential integrity, idempotence, session and news preservation PASS');
+      console.log('PHASE10: migrations, synthetic seed, referential integrity, idempotence including sequences, session and news preservation PASS');
     } finally { await pool.end(); }
   });
