@@ -33,6 +33,9 @@ import MiPerfilScreen from './src/screens/mi-perfil.screen';
 import DetalleNoticiaScreen from './src/screens/detalle-noticia.screen';
 import FalconTeEscuchaScreen from './src/screens/falcon-te-escucha.screen';
 import AdminDashboardScreen from './src/screens/admin-dashboard.screen';
+import AdministracionScreen from './src/screens/administracion.screen';
+import SoporteTiScreen from './src/screens/soporte-ti.screen';
+import { canManageCollaborators, canViewAudit } from './src/features/administration/access';
 import { canShowAdminDashboard } from './src/features/admin/dashboard';
 import type { NewsItem , LocalDashboard } from './src/sync/types';
 import {
@@ -75,7 +78,7 @@ export default function App() {
   const syncInProgress = useRef(new Set<number>());
   const sessionRef = useRef<StoredSession | null>(null);
   const logoutInProgress = useRef(false);
-  const [panel, setPanel] = useState<'inicio' | 'directorio' | 'perfil' | 'noticias' | 'noticia' | 'escucha' | 'mi-perfil' | 'mas'>('inicio');
+  const [panel, setPanel] = useState<'inicio' | 'directorio' | 'perfil' | 'noticias' | 'noticia' | 'escucha' | 'mi-perfil' | 'mas' | 'administracion' | 'auditoria'>('inicio');
   const [directoryPeople, setDirectoryPeople] = useState<Colaborador[]>([]);
   const [directoryOrigin, setDirectoryOrigin] = useState<'api' | 'cache'>('cache');
   const [selectedPerson, setSelectedPerson] = useState<Colaborador | null>(null);
@@ -447,6 +450,10 @@ export default function App() {
                 user={session.user}
                 isOnline={hasConnection}
               />
+            ) : panel === 'administracion' && canManageCollaborators(session.user.role) ? (
+              <AdministracionScreen key={session.user.id} token={session.token} isOnline={hasConnection} currentEmployeeNumber={session.user.employeeNumber} />
+            ) : panel === 'auditoria' && canViewAudit(session.user.role) ? (
+              <SoporteTiScreen key={session.user.id} token={session.token} isOnline={hasConnection} />
             ) : panel === 'mi-perfil' ? (
               <MiPerfilScreen
                 name={session.user.name}
@@ -482,6 +489,16 @@ export default function App() {
               <Text style={styles.homeEyebrow}>INSTRUMENTOS Y EQUIPOS FALCÓN</Text>
               <Text style={styles.homeTitle}>Nuestra comunidad</Text>
               <Text style={styles.homeName}>Bienvenido, {session.user.name}</Text>
+              {canManageCollaborators(session.user.role) && (
+                <TouchableOpacity style={styles.homeAction} onPress={() => setPanel('administracion')} accessibilityRole="button">
+                  <Text style={styles.homeActionText}>Administrar colaboradores ›</Text>
+                </TouchableOpacity>
+              )}
+              {canViewAudit(session.user.role) && (
+                <TouchableOpacity style={styles.homeAction} onPress={() => setPanel('auditoria')} accessibilityRole="button">
+                  <Text style={styles.homeActionText}>Auditoría ›</Text>
+                </TouchableOpacity>
+              )}
               <Text style={styles.detail}>ID: {session.user.employeeNumber}</Text>
               <Text style={styles.detail}>Rol: {session.user.role}</Text>
               {connectivity === 'offline' && (
