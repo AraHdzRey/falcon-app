@@ -218,3 +218,12 @@ aviso. `@typescript-eslint/typescript-estree@8.74.0` declara `minimatch
 ^11.0.1`, opción a evaluar dentro de los rangos del proyecto con pruebas
 completas. Ninguna actualización se aplicó ni se afirma que todas las cadenas
 dejen de estar afectadas.
+
+
+## Fase 8: administración y auditoría (en revisión)
+
+La rama de revisión adapta el trabajo de Araceli (`9bcc566`, `90f1faa`, `aa31389`, `46e3fe4`) a la API canónica sin integrar las migraciones ni el sistema de tickets heredados. Incorpora la gestión de colaboradores y una vista de auditoría con sesión, además de invalidar sesiones al cambiar roles y serializar operaciones administrativas.
+
+El backend limita `/admin/audit`: `administrador` consulta el alcance completo; `auditor` obtiene sólo eventos técnicos permitidos, sin identificador de actor, entidad ni detalles. Un colaborador sin permiso recibe 403. El área de TI no concede un rol: el rol `ti` de la rama fuente no existe en el catálogo canónico y no se incorporó. La política empresarial de acceso y retención requiere aprobación.
+
+Las pruebas automáticas de backend y frontend cubren permisos, presentación, contratos y regresiones. La validación PostgreSQL real en una base temporal pasó para filtrado, revocación y concurrencia; la base temporal se eliminó. Backend: 40 PASS y 5 SKIP en suite normal; frontend: 70 PASS. Las pruebas físicas, la revisión de roles empresariales y la validación de Web/nativo en dispositivos siguen pendientes.

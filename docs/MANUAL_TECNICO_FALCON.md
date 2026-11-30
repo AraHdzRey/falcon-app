@@ -76,3 +76,10 @@ Render usaría `backend/Dockerfile` y PostgreSQL propio mediante URL interna; **
 En backend: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`; en frontend: `npm run typecheck`, `npm run lint`, `npm test`, `npm run web`. No confunda pruebas omitidas o mocks con integración real. Hay evidencia previa de Docker aislado, lectura de `falcon_db` y PDF sintético en Edge; Android/iOS y A/B/C físicos, Render y sus controles reales siguen pendientes.
 
 Antes de mantenimiento, acuerde respaldo y restauración en una copia aislada; no borre volúmenes ni use `db:reset` sobre bases compartidas. Ante 401 revise sesión; 403, rol vigente; `/health/db` 503, conectividad y configuración sin mostrar contraseñas. Ante fallos Web revise `EXPO_PUBLIC_API_URL`, CORS y conexión. Los ocho avisos moderados de `minimatch` y paquetes transitivos de herramientas constan en la [integración](../README_INTEGRACION_FALCON.md).
+
+
+## Administración y auditoría en revisión (Fase 8)
+
+Las pantallas de Araceli consumen la API existente. El rol `administrador` gestiona colaboradores, roles y cuentas; al cambiar un rol se revocan sesiones existentes. `/admin/audit` ofrece alcance completo al administrador y una lista técnica filtrada y redactada al `auditor`. No se añade un rol `ti`: el área de trabajo no concede permisos. La autorización efectiva siempre se comprueba en la API.
+
+Los cambios de rol y estado usan transacciones y bloqueo para proteger el último administrador activo. Una prueba PostgreSQL aislada validó filtrado, revocación y concurrencia; la base temporal se eliminó. No se modifican migraciones 001–004 ni se almacenan datos confidenciales del buzón en esta vista. Trabajo de origen: `aa31389`, `46e3fe4`, `90f1faa`, `9bcc566`.
