@@ -20,3 +20,17 @@ export const assertTestDatabase = (config: FalconConfig): void => {
     );
   }
 };
+
+/** Permite únicamente pruebas de seed en una BD temporal local explícitamente autorizada. */
+export const assertSeedTarget = (config: FalconConfig): void => {
+  if (process.env.FALCON_SEED_VALIDATION === 'AUTHORIZED') {
+    const expected = process.env.FALCON_SEED_VALIDATION_DATABASE ?? '';
+    if (config.nodeEnv !== 'test' || config.databaseUrl.host !== '127.0.0.1' ||
+        config.databaseUrl.port !== 5432 || config.databaseUrl.database !== expected ||
+        !/^falcon_seed_validation_[a-f0-9]{16}$/.test(expected)) {
+      throw new Error('Destino temporal de seed no autorizado');
+    }
+    return;
+  }
+  assertMutableDatabase(config);
+};

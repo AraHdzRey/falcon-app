@@ -64,11 +64,7 @@ OpenAPI en `/openapi.json` cuando la API está levantada.
   nuevas inserciones. Los históricos pueden mantener remitente y clasificación
   desconocidos; las vistas muestran etiquetas de histórico.
 
-No modificar migraciones ya aplicadas. `db:seed` es para desarrollo: puede
-sobrescribir fixtures, roles, contraseñas, noticias y versiones; no ejecutarlo
-sobre datos reales ni como paso automático diario. El comportamiento del seed
-frente a datos existentes requiere revisión antes de utilizarlo fuera de una
-base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
+No modificar migraciones ya aplicadas. `db:seed` es exclusivo de desarrollo aislado. Inserta fixtures ausentes sin restablecer datos, sesiones, roles ni noticias existentes; exige contraseña para las cuentas nuevas. Una coincidencia de identificador con correo distinto detiene el seed. Sigue [datos sintéticos](docs/database/DUMMY_DATA.md) y no lo ejecutes sobre datos reales.
 
 ## Evidencia y límites
 

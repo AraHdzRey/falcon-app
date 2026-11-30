@@ -9,7 +9,7 @@ import {
   seedNews,
   seedRoles,
 } from '../database/seed-data';
-import { assertMutableDatabase } from '../database/safety';
+import { assertSeedTarget } from '../database/safety';
 import { hashPassword } from '../services/password.service';
 
 export const runSeed = async (): Promise<void> => {
@@ -19,19 +19,21 @@ export const runSeed = async (): Promise<void> => {
   }
 
   const config = loadConfig();
-  assertMutableDatabase(config);
+  assertSeedTarget(config);
   const passwordHash = await hashPassword(password);
   const pool = createPool(config);
   const client = await pool.connect();
 
   try {
+    const identity = await client.query<{ name: string }>('SELECT current_database() AS name');
+    if (identity.rows[0]?.name !== config.databaseUrl.database) throw new Error('Base conectada inesperada');
     await client.query('BEGIN');
 
     for (const [code, name] of seedRoles) {
       await client.query(
         `INSERT INTO roles (codigo, nombre)
-         VALUES ($1, $2)
-         ON CONFLICT (codigo) DO UPDATE SET nombre = EXCLUDED.nombre`,
+         SELECT $1::varchar, $2::varchar WHERE NOT EXISTS (SELECT 1 FROM roles WHERE codigo = $1::varchar)
+         ON CONFLICT (codigo) DO NOTHING`,
         [code, name],
       );
     }
@@ -41,14 +43,9 @@ export const runSeed = async (): Promise<void> => {
       const collaboratorResult = await client.query<{ id: number }>(
         `INSERT INTO colaboradores
            (numero_empleado, nombre, correo, puesto, area, activo)
-         VALUES ($1, $2, $3, $4, $5, TRUE)
-         ON CONFLICT (numero_empleado) DO UPDATE
-         SET nombre = EXCLUDED.nombre,
-             correo = EXCLUDED.correo,
-             puesto = EXCLUDED.puesto,
-             area = EXCLUDED.area,
-             activo = TRUE,
-             actualizado_en = NOW()
+         SELECT $1::varchar, $2::varchar, $3::varchar, $4::varchar, $5::varchar, TRUE
+         WHERE NOT EXISTS (SELECT 1 FROM colaboradores WHERE numero_empleado = $1::varchar)
+         ON CONFLICT (numero_empleado) DO NOTHING
          RETURNING id`,
         [
           collaborator.employeeNumber,
@@ -58,104 +55,96 @@ export const runSeed = async (): Promise<void> => {
           collaborator.area,
         ],
       );
-      const collaboratorId = collaboratorResult.rows[0]?.id;
-      if (!collaboratorId) throw new Error('No se pudo crear colaborador dummy');
+      const existingCollaborator = collaboratorResult.rows[0] ? null : await client.query<{ id: number }>(
+        'SELECT id FROM colaboradores WHERE numero_empleado = $1 AND correo = $2',
+        [collaborator.employeeNumber, collaborator.email],
+      );
+      const collaboratorId = collaboratorResult.rows[0]?.id ?? existingCollaborator?.rows[0]?.id;
+      if (!collaboratorId) throw new Error('Identificador de fixture ocupado por otro colaborador');
 
       const userResult = await client.query<{ id: number }>(
         `INSERT INTO usuarios
            (colaborador_id, password_hash, activo, token_version)
-         VALUES ($1, $2, TRUE, 0)
-         ON CONFLICT (colaborador_id) DO UPDATE
-         SET password_hash = EXCLUDED.password_hash,
-             activo = TRUE,
-             token_version = 0,
-             actualizado_en = NOW()
+         SELECT $1::bigint, $2::varchar, TRUE, 0
+         WHERE NOT EXISTS (SELECT 1 FROM usuarios WHERE colaborador_id = $1::bigint)
+         ON CONFLICT (colaborador_id) DO NOTHING
          RETURNING id`,
         [collaboratorId, passwordHash],
       );
-      const userId = userResult.rows[0]?.id;
+      const existingUser = userResult.rows[0] ? null : await client.query<{ id: number }>(
+        'SELECT id FROM usuarios WHERE colaborador_id = $1', [collaboratorId],
+      );
+      const userId = userResult.rows[0]?.id ?? existingUser?.rows[0]?.id;
       if (!userId) throw new Error('No se pudo crear cuenta dummy');
       userIds.set(collaborator.employeeNumber, userId);
 
-      await client.query('DELETE FROM usuario_roles WHERE usuario_id = $1', [
-        userId,
-      ]);
-      await client.query(
-        `INSERT INTO usuario_roles (usuario_id, rol_id, es_principal)
-         SELECT $1, id, TRUE FROM roles WHERE codigo = $2`,
-        [userId, collaborator.role],
-      );
+      if (userResult.rows[0]) {
+        await client.query(
+          `INSERT INTO usuario_roles (usuario_id, rol_id, es_principal)
+           SELECT $1, id, TRUE FROM roles WHERE codigo = $2`,
+          [userId, collaborator.role],
+        );
+      }
     }
 
     const categoryIds = new Map<string, number>();
     for (const [code, name] of seedComplaintCategories) {
       const result = await client.query<{ id: number }>(
         `INSERT INTO categorias_queja (codigo, nombre, activo)
-         VALUES ($1, $2, TRUE)
-         ON CONFLICT (codigo) DO UPDATE
-         SET nombre = EXCLUDED.nombre,
-             activo = TRUE,
-             actualizado_en = NOW()
+         SELECT $1::varchar, $2::varchar, TRUE WHERE NOT EXISTS (SELECT 1 FROM categorias_queja WHERE codigo = $1::varchar)
+         ON CONFLICT (codigo) DO NOTHING
          RETURNING id`,
         [code, name],
       );
-      categoryIds.set(code, result.rows[0]!.id);
+      const existing = result.rows[0] ? null : await client.query<{ id: number }>(
+        'SELECT id FROM categorias_queja WHERE codigo = $1', [code],
+      );
+      const id = result.rows[0]?.id ?? existing?.rows[0]?.id;
+      if (!id) throw new Error('Categoría sintética no disponible');
+      categoryIds.set(code, id);
     }
     await client.query(
       `INSERT INTO categorias_queja (codigo, nombre, activo)
-       VALUES ('SUGERENCIA', 'Sugerencia', FALSE)
-       ON CONFLICT (codigo) DO UPDATE
-       SET activo = FALSE,
-           actualizado_en = NOW()`,
+       SELECT 'SUGERENCIA', 'Sugerencia', FALSE
+       WHERE NOT EXISTS (SELECT 1 FROM categorias_queja WHERE codigo = 'SUGERENCIA')
+       ON CONFLICT (codigo) DO NOTHING`,
     );
 
     const statusIds = new Map<string, number>();
     for (const [code, name, order] of seedComplaintStatuses) {
       const result = await client.query<{ id: number }>(
         `INSERT INTO estados_queja (codigo, nombre, orden)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (codigo) DO UPDATE
-         SET nombre = EXCLUDED.nombre,
-             orden = EXCLUDED.orden
+         SELECT $1::varchar, $2::varchar, $3::integer WHERE NOT EXISTS (SELECT 1 FROM estados_queja WHERE codigo = $1::varchar)
+         ON CONFLICT (codigo) DO NOTHING
          RETURNING id`,
         [code, name, order],
       );
-      statusIds.set(code, result.rows[0]!.id);
+      const existing = result.rows[0] ? null : await client.query<{ id: number }>(
+        'SELECT id FROM estados_queja WHERE codigo = $1', [code],
+      );
+      const id = result.rows[0]?.id ?? existing?.rows[0]?.id;
+      if (!id) throw new Error('Estado sintético no disponible');
+      statusIds.set(code, id);
     }
 
     const newsAuthorId = userIds.get('TI005');
     if (!newsAuthorId) throw new Error('No existe el editor dummy TI005');
+    // Mismo orden que las operaciones de Noticias: primero bloquear la versión central.
+    const syncState = await client.query('SELECT version FROM sync_state WHERE id = 1 FOR UPDATE');
+    if (syncState.rowCount !== 1) throw new Error('Estado de sincronización ausente');
     for (const news of seedNews) {
+      const existing = await client.query('SELECT 1 FROM noticias WHERE id = $1', [news.id]);
+      if (existing.rowCount) continue;
+      const next = await client.query<{ version: string }>(
+        'UPDATE sync_state SET version = version + 1, actualizado_en = NOW() WHERE id = 1 RETURNING version::text',
+      );
       await client.query(
         `INSERT INTO noticias
-           (id, titulo, contenido, activo, version, creado_por,
-            creado_en, actualizado_en)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
-         ON CONFLICT (id) DO UPDATE
-         SET titulo = EXCLUDED.titulo,
-             contenido = EXCLUDED.contenido,
-             activo = EXCLUDED.activo,
-             version = EXCLUDED.version,
-             creado_por = EXCLUDED.creado_por,
-             creado_en = EXCLUDED.creado_en,
-             actualizado_en = EXCLUDED.actualizado_en`,
-        [
-          news.id,
-          news.title,
-          news.body,
-          news.active,
-          news.version,
-          newsAuthorId,
-          news.createdAt,
-        ],
+           (id, titulo, contenido, activo, version, creado_por, creado_en, actualizado_en)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
+        [news.id, news.title, news.body, news.active, Number(next.rows[0]!.version), newsAuthorId, news.createdAt],
       );
     }
-    await client.query(
-      `UPDATE sync_state
-       SET version = GREATEST(version, $1), actualizado_en = NOW()
-       WHERE id = 1`,
-      [seedNews.length],
-    );
 
     for (const complaint of seedComplaints) {
       const submitterId = userIds.get(complaint.employeeNumber);
@@ -168,21 +157,7 @@ export const runSeed = async (): Promise<void> => {
             estado_id, remitente_usuario_id, anonima, asunto, descripcion,
             nota_seguimiento, creado_en, actualizado_en, resuelto_en)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE, $9, $10, $11, $12, $12, $13)
-         ON CONFLICT (id) DO UPDATE
-         SET folio = EXCLUDED.folio,
-             tipo = EXCLUDED.tipo,
-             categoria_id = EXCLUDED.categoria_id,
-             gravedad_reportada = EXCLUDED.gravedad_reportada,
-             gravedad = EXCLUDED.gravedad,
-             estado_id = EXCLUDED.estado_id,
-             remitente_usuario_id = EXCLUDED.remitente_usuario_id,
-             anonima = FALSE,
-             asunto = EXCLUDED.asunto,
-             descripcion = EXCLUDED.descripcion,
-             nota_seguimiento = EXCLUDED.nota_seguimiento,
-             creado_en = EXCLUDED.creado_en,
-             actualizado_en = EXCLUDED.actualizado_en,
-             resuelto_en = EXCLUDED.resuelto_en`,
+         ON CONFLICT (id) DO NOTHING`,
         [
           complaint.id,
           complaint.folio,
@@ -210,13 +185,7 @@ export const runSeed = async (): Promise<void> => {
            (id, evento, actor_usuario_id, entidad, entidad_id, detalles,
             creado_en)
          VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
-         ON CONFLICT (id) DO UPDATE
-         SET evento = EXCLUDED.evento,
-             actor_usuario_id = EXCLUDED.actor_usuario_id,
-             entidad = EXCLUDED.entidad,
-             entidad_id = EXCLUDED.entidad_id,
-             detalles = EXCLUDED.detalles,
-             creado_en = EXCLUDED.creado_en`,
+         ON CONFLICT (id) DO NOTHING`,
         [
           event.id,
           event.event,

@@ -39,14 +39,23 @@ const roleSequence = [
   'auditor',
 ] as const;
 
+const departments = [
+  ['Tecnologías de Información', 'Analista de soporte'],
+  ['Operaciones', 'Coordinador de operaciones'],
+  ['Capital Humano', 'Analista de desarrollo humano'],
+  ['Calidad', 'Especialista de mejora continua'],
+  ['Comunicación', 'Editor de comunicación interna'],
+  ['Administración', 'Analista administrativo'],
+] as const;
+
 export const seedCollaborators: SeedCollaborator[] = names.map((name, index) => {
   const number = String(index + 1).padStart(3, '0');
   return {
     employeeNumber: `TI${number}`,
     name,
     email: `ti${number}@example.test`,
-    position: `Puesto sintético ${index + 1}`,
-    area: `Área sintética ${(index % 4) + 1}`,
+    position: departments[index % departments.length]![1],
+    area: departments[index % departments.length]![0],
     role: roleSequence[index % roleSequence.length]!,
   };
 });
@@ -96,6 +105,14 @@ const folios = [
   'FLC-L7C2-M6T9', 'FLC-W3P8-K5V1', 'FLC-Z6R1-H4D8', 'FLC-M9X5-G2Q7',
 ] as const;
 
+const complaintExamples = [
+  ['Mejorar señalización de áreas comunes', 'Se propone actualizar la señalización de acceso para facilitar la orientación.'],
+  ['Revisión de flujo de solicitudes', 'Se sugiere aclarar los pasos del procedimiento interno y sus tiempos.'],
+  ['Mantenimiento preventivo de una sala', 'Se solicita revisar la iluminación de un espacio de reuniones.'],
+  ['Recordatorio sobre equipo de seguridad', 'Se propone reforzar la comunicación sobre el uso de equipo de protección.'],
+  ['Sugerencia para comunicación interna', 'Se propone publicar un calendario de avisos generales para el equipo.'],
+] as const;
+
 export const seedComplaints = folios.map((folio, index) => {
   const status = seedComplaintStatuses[index % seedComplaintStatuses.length]![0];
   const type = seedComplaintTypes[index % seedComplaintTypes.length]!;
@@ -116,8 +133,8 @@ export const seedComplaints = folios.map((folio, index) => {
     status,
     employeeNumber: `TI${String((index % 20) + 1).padStart(3, '0')}`,
     anonymous: false as const,
-    subject: `Caso sintético ${index + 1}`,
-    description: `Descripción ficticia para validar el flujo de Falcón te escucha ${index + 1}.`,
+    subject: `${complaintExamples[index % complaintExamples.length]![0]} — ejemplo ${index + 1}`,
+    description: `Caso ficticio: ${complaintExamples[index % complaintExamples.length]![1]}`,
     followUpNote: resolved
       ? `Seguimiento sintético registrado para el folio ${folio}.`
       : null,
@@ -128,10 +145,23 @@ export const seedComplaints = folios.map((folio, index) => {
   };
 });
 
-export const seedNews = Array.from({ length: 10 }, (_, index) => ({
+const newsExamples = [
+  ['Calendario de capacitación interna', 'Consulta las actividades de aprendizaje previstas para el equipo.'],
+  ['Jornada de mantenimiento preventivo', 'Se informa una revisión programada de los espacios de trabajo.'],
+  ['Actualización de procesos internos', 'El equipo de calidad comparte una guía de mejora continua.'],
+  ['Bienvenida a nuevas personas colaboradoras', 'Presentamos recursos de orientación para la incorporación al equipo.'],
+  ['Recordatorio de seguridad', 'Revisa las recomendaciones generales para trabajar de manera segura.'],
+  ['Encuentro de propuestas de mejora', 'Se invita a compartir ideas para simplificar procesos cotidianos.'],
+  ['Directorio de contactos internos', 'Consulta el directorio para ubicar a tus compañeros por área.'],
+  ['Actividades de bienestar', 'Capital Humano comparte actividades internas de bienestar.'],
+  ['Aviso anterior de capacitación', 'Publicación ficticia retirada para validar sincronización.'],
+  ['Aviso anterior de mantenimiento', 'Publicación ficticia retirada para validar bajas lógicas.'],
+] as const;
+
+export const seedNews = newsExamples.map(([title, body], index) => ({
   id: `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
-  title: `Noticia sintética ${index + 1}`,
-  body: `Contenido ficticio de la publicación ${index + 1} para pruebas locales.`,
+  title,
+  body: `Ejemplo ficticio: ${body}`,
   active: index < 8,
   version: index + 1,
   createdAt: `2026-03-${String(index + 1).padStart(2, '0')}T12:00:00.000Z`,
