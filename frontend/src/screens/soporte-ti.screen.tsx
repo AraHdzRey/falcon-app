@@ -11,6 +11,11 @@ import {
   fetchAuditEvents,
   type AuditEvent,
 } from '../api/client';
+import {
+  formatAuditEvent,
+  formatAuditEntity,
+  formatAuditDate,
+} from '../features/audit/model';
 
 interface Props {
   token: string;
@@ -19,15 +24,7 @@ interface Props {
 
 const PAGE_SIZE = 10;
 
-const formatEventDate = (value: string): string => {
-  const date = new Date(value);
 
-  if (!Number.isFinite(date.getTime())) {
-    return 'Fecha no disponible';
-  }
-
-  return date.toLocaleString('es-MX');
-};
 
 export default function SoporteTiScreen({
   token,
@@ -117,7 +114,7 @@ export default function SoporteTiScreen({
       <Text style={styles.title}>Soporte TI</Text>
 
       <Text style={styles.description}>
-        Consulta de eventos de auditoría del sistema.
+        Consulta de eventos técnicos y operativos autorizados.
         Esta sección es de solo lectura.
       </Text>
 
@@ -129,7 +126,7 @@ export default function SoporteTiScreen({
         </Text>
 
         <Text style={styles.secondary}>
-          Total de eventos: {total}
+          Eventos autorizados: {total}
         </Text>
       </View>
 
@@ -168,19 +165,16 @@ export default function SoporteTiScreen({
       {items.map((item) => (
         <View key={item.id} style={styles.eventCard}>
           <Text style={styles.eventTitle}>
-            {item.event}
+            {formatAuditEvent(item.event)}
           </Text>
 
-          <Text style={styles.eventText}>
-            Empleado: {item.actorEmployeeNumber ?? 'No identificado'}
-          </Text>
 
           <Text style={styles.eventText}>
-            Entidad: {item.entity}
+            Módulo: {formatAuditEntity(item.entity)}
           </Text>
 
           <Text style={styles.date}>
-            {formatEventDate(item.createdAt)}
+            {formatAuditDate(item.createdAt)}
           </Text>
         </View>
       ))}
@@ -200,7 +194,7 @@ export default function SoporteTiScreen({
         </TouchableOpacity>
 
         <Text style={styles.pageLabel}>
-          {page} / {lastPage}
+          Página {page} de {lastPage}
         </Text>
 
         <TouchableOpacity
@@ -301,8 +295,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   date: {
-    color: '#777777',
-    fontSize: 12,
+    color: '#555555',
+    fontSize: 13,
     marginTop: 6,
   },
   pagination: {

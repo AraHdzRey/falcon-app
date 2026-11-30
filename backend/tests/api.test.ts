@@ -1405,6 +1405,140 @@ test('auditor puede consultar bitácora paginada y colaborador no', async () => 
   assert.equal(response.status, 200);
   assert.equal(response.body.total, 1);
 });
+test('auditoria aplica alcance y confidencialidad segun el rol autenticado', async () => {
+  const { app, repository, tokens } = setup();
+
+  const token = tokens.sign({
+    userId: 10,
+    tokenVersion: 0,
+  });
+
+  const authorization = {
+    Authorization: `Bearer ${token}`,
+  };
+
+  const endpoint = '/admin/audit?page=1&pageSize=10';
+
+  // No se permite consultar auditoria sin autenticacion.
+  await request(app)
+    .get(endpoint)
+    .expect(401);
+
+  // El perfil Usuario no tiene permisos de auditoria.
+  repository.sessionUser = {
+    ...collaborator,
+    role: 'colaborador',
+  };
+
+  await request(app)
+    .get(endpoint)
+    .set(authorization)
+    .expect(403);
+
+  // TI y auditor reciben una respuesta restringida.
+  for (const role of ['ti', 'auditor'] as const) {
+    repository.sessionUser = {
+      ...collaborator,
+      role,
+    };
+
+    const response = await request(app)
+      .get(endpoint)
+      .set(authorization)
+      .expect(200);
+
+    assert.equal(response.body.status, 'ok');
+    assert.equal(response.body.total, 1);
+    assert.equal(response.body.page, 1);
+    assert.equal(response.body.pageSize, 10);
+    assert.equal(response.body.items.length, 1);
+
+    const event = response.body.items[0];
+
+    assert.equal(event.event, 'NEWS_PUBLISHED');
+    assert.equal(event.entity, 'news');
+    assert.equal(event.actorEmployeeNumber, null);
+    assert.equal(event.entityId, null);
+    assert.deepEqual(event.details, {});
+
+    assert.deepEqual(
+      Object.keys(event).sort(),
+      [
+        'id',
+        'event',
+        'entity',
+        'createdAt',
+        'actorEmployeeNumber',
+        'entityId',
+        'details',
+      ].sort(),
+    );
+
+    assert.equal(
+      new Date(event.createdAt).toISOString(),
+      event.createdAt,
+    );
+  }
+
+  // Los parametros de consulta no pueden elevar permisos.
+  repository.sessionUser = {
+    ...collaborator,
+    role: 'ti',
+  };
+
+  const attemptedFullAccess = await request(app)
+    .get(`${endpoint}&scope=full&role=administrador`)
+    .set(authorization)
+    .expect(200);
+
+  assert.equal(
+    attemptedFullAccess.body.items[0].actorEmployeeNumber,
+    null,
+  );
+
+  assert.equal(
+    attemptedFullAccess.body.items[0].entityId,
+    null,
+  );
+
+  assert.deepEqual(
+    attemptedFullAccess.body.items[0].details,
+    {},
+  );
+
+  // El administrador conserva el acceso completo.
+  repository.sessionUser = {
+    ...collaborator,
+    role: 'administrador',
+  };
+
+  const fullAccess = await request(app)
+    .get(endpoint)
+    .set(authorization)
+    .expect(200);
+
+  assert.equal(fullAccess.body.total, 1);
+
+  const fullEvent = fullAccess.body.items[0];
+
+  assert.equal(
+    fullEvent.actorEmployeeNumber,
+    'FALCON001',
+  );
+
+  assert.equal(
+    fullEvent.entityId,
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  );
+
+  assert.deepEqual(
+    fullEvent.details,
+    { version: 5 },
+  );
+
+  console.log('Confidencialidad HTTP de auditoria: OK');
+});
+
 test('repositorio alternativo conserva el contrato HTTP', async () => {
   const { repository, modulesRepository, tokens } = setup();
 

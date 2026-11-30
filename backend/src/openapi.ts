@@ -476,7 +476,7 @@ export const openApiDocument = {
         },
       },
     },
-    '/admin/audit': { get: { tags: ['Audit'], summary: 'Bitácora paginada para administrador o auditor', security: bearer, parameters: pageParameters, responses: { '200': { description: 'Eventos sin secretos' }, '403': errorResponse } } },
+    '/admin/audit': { get: { tags: ['Audit'], summary: 'Bitácora paginada: administrador con acceso completo; auditor y TI con acceso técnico restringido', security: bearer, parameters: pageParameters, responses: { '200': { description: 'Eventos sin secretos' }, '403': errorResponse } } },
     '/sync/changes': { get: { tags: ['Synchronization'], summary: 'Obtiene cambios desde versión central', security: bearer, parameters: [{ in: 'query', name: 'sinceVersion', schema: { type: 'integer', minimum: 0, default: 0 } }], responses: { '200': { description: 'Perfil, directorio y noticias' }, '401': errorResponse } } },
     '/sync/operations': { post: { tags: ['Synchronization'], summary: 'Aplica outbox idempotente de noticias', security: bearer, responses: { '200': { description: 'Resultados applied, duplicate o conflict' }, '403': errorResponse } } },
   },

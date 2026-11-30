@@ -864,24 +864,81 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     });
   },
 
-  async listAudit(page, pageSize) {
+  async listAudit(page, pageSize, scope = 'technical') {
+    const fullAccess = scope === 'full';
+
+    const allowedEvents = `
+      (
+        (a.entidad = 'session'
+          AND a.evento = 'ADMIN_LOGIN')
+        OR
+        (a.entidad = 'collaborator'
+          AND a.evento IN (
+            'COLLABORATOR_CREATED',
+            'COLLABORATOR_UPDATED',
+            'COLLABORATOR_DEACTIVATED',
+            'COLLABORATOR_REACTIVATED',
+            'ROLE_CHANGED'
+          ))
+        OR
+        (a.entidad = 'news'
+          AND a.evento IN (
+            'NEWS_PUBLISHED',
+            'NEWS_UPDATED'
+          ))
+      )
+    `;
+
+    const whereClause = fullAccess
+      ? ''
+      : `WHERE ${allowedEvents}`;
+
+    const privateColumns = fullAccess
+      ? `
+          c.numero_empleado AS "actorEmployeeNumber",
+          a.entidad_id AS "entityId",
+          a.detalles AS details
+        `
+      : `
+          NULL::text AS "actorEmployeeNumber",
+          NULL::text AS "entityId",
+          '{}'::jsonb AS details
+        `;
+
+    const actorJoins = fullAccess
+      ? `
+          LEFT JOIN usuarios u ON u.id = a.actor_usuario_id
+          LEFT JOIN colaboradores c ON c.id = u.colaborador_id
+        `
+      : '';
+
     const [items, count] = await Promise.all([
       pool.query<AuditView>(
-        `SELECT a.id::text, a.evento AS event,
-                c.numero_empleado AS "actorEmployeeNumber",
-                a.entidad AS entity, a.entidad_id AS "entityId",
-                a.detalles AS details, a.creado_en::text AS "createdAt"
+        `SELECT a.id::text,
+                a.evento AS event,
+                a.entidad AS entity,
+                ${privateColumns},
+                to_char(
+                  a.creado_en AT TIME ZONE 'UTC',
+                  'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'
+                ) AS "createdAt"
          FROM auditoria_eventos a
-         LEFT JOIN usuarios u ON u.id = a.actor_usuario_id
-         LEFT JOIN colaboradores c ON c.id = u.colaborador_id
+         ${actorJoins}
+         ${whereClause}
          ORDER BY a.creado_en DESC, a.id
          LIMIT $1 OFFSET $2`,
         [pageSize, (page - 1) * pageSize],
       ),
       pool.query<{ total: string }>(
-        'SELECT COUNT(*)::text AS total FROM auditoria_eventos',
+        `SELECT COUNT(*)::text AS total
+         FROM auditoria_eventos a
+         ${whereClause}`,
       ),
     ]);
-    return { items: items.rows, total: Number(count.rows[0]?.total ?? 0) };
+
+    return {
+      items: items.rows,
+      total: Number(count.rows[0]?.total ?? 0),
+    };
   },
 });

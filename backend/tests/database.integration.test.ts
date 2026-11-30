@@ -219,11 +219,311 @@ test(
 
     const technicalToken = String(technicalLogin.body.token);
 
-    // TI puede consultar auditoría, pero no administrar colaboradores.
-    await request(app)
-      .get('/admin/audit?page=1&pageSize=10')
-      .set('Authorization', `Bearer ${technicalToken}`)
+    // Confidencialidad real de auditoria en PostgreSQL.
+    const auditDatabaseCheck = await pool.query<{ name: string }>(
+      'SELECT current_database() AS name',
+    );
+
+    assert.equal(auditDatabaseCheck.rows[0]?.name, 'falcon_test');
+
+    // Instancia independiente para no alterar el limitador
+    // de las pruebas de revocacion.
+    const auditApp = createApp(appDependencies);
+
+    const auditorLogin = await request(auditApp)
+      .post('/auth/login')
+      .send({ employeeId: 'TI006', password })
       .expect(200);
+
+    assert.equal(auditorLogin.body.user.role, 'auditor');
+
+    const auditorToken = String(auditorLogin.body.token);
+
+    const { randomUUID } = await import('node:crypto');
+
+    const auditFixtures = [
+      { event: 'ADMIN_LOGIN', entity: 'session', allowed: true },
+      { event: 'ROLE_CHANGED', entity: 'collaborator', allowed: true },
+      { event: 'NEWS_PUBLISHED', entity: 'news', allowed: true },
+      { event: 'COMPLAINT_CREATED', entity: 'complaint', allowed: false },
+      { event: 'COMPLAINT_STATUS_CHANGED', entity: 'complaint', allowed: false },
+      { event: 'COMPLAINT_REPORT_EXPORTED', entity: 'complaint', allowed: false },
+      { event: 'QA_UNKNOWN_EVENT', entity: 'news', allowed: false },
+      { event: 'NEWS_PUBLISHED', entity: 'complaint', allowed: false },
+    ].map((fixture) => ({
+      ...fixture,
+      id: randomUUID(),
+    }));
+
+    const fixtureIds = auditFixtures.map((fixture) => fixture.id);
+
+    const privateMarker = `QA_PRIVATE_${randomUUID()}`;
+
+    const fixtureDate = '2026-01-15T18:30:45.123Z';
+
+    const allowedPairs = new Set([
+      'session:ADMIN_LOGIN',
+      'collaborator:COLLABORATOR_CREATED',
+      'collaborator:COLLABORATOR_UPDATED',
+      'collaborator:COLLABORATOR_DEACTIVATED',
+      'collaborator:COLLABORATOR_REACTIVATED',
+      'collaborator:ROLE_CHANGED',
+      'news:NEWS_PUBLISHED',
+      'news:NEWS_UPDATED',
+    ]);
+
+    const readAllAuditPages = async (token: string) => {
+      const pageSize = 5;
+      const items: Array<{
+        id: string;
+        event: string;
+        entity: string;
+        actorEmployeeNumber: string | null;
+        entityId: string | null;
+        details: Record<string, unknown>;
+        createdAt: string;
+      }> = [];
+
+      let expectedTotal: number | undefined;
+
+      for (let page = 1; ; page += 1) {
+        const response = await request(auditApp)
+          .get(`/admin/audit?page=${page}&pageSize=${pageSize}`)
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200);
+
+        assert.equal(response.body.status, 'ok');
+        assert.equal(response.body.page, page);
+        assert.equal(response.body.pageSize, pageSize);
+        assert.ok(Array.isArray(response.body.items));
+
+        const total = Number(response.body.total);
+
+        assert.ok(Number.isSafeInteger(total));
+        assert.ok(total >= 0);
+
+        if (expectedTotal === undefined) {
+          expectedTotal = total;
+        }
+
+        assert.equal(total, expectedTotal);
+        assert.ok(response.body.items.length <= pageSize);
+
+        items.push(...response.body.items);
+
+        assert.ok(items.length <= total);
+
+        if (page >= Math.max(1, Math.ceil(total / pageSize))) {
+          break;
+        }
+
+        assert.equal(response.body.items.length, pageSize);
+      }
+
+      assert.equal(items.length, expectedTotal);
+      assert.equal(new Set(items.map((item) => item.id)).size, items.length);
+
+      return { items, total: expectedTotal };
+    };
+
+    try {
+      // Registros exclusivamente sinteticos.
+      for (const fixture of auditFixtures) {
+        await pool.query(
+          `INSERT INTO auditoria_eventos (
+             id,
+             evento,
+             actor_usuario_id,
+             entidad,
+             entidad_id,
+             detalles,
+             creado_en
+           )
+           VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::timestamptz)`,
+          [
+            fixture.id,
+            fixture.event,
+            adminUserId,
+            fixture.entity,
+            fixture.id,
+            JSON.stringify({
+              synthetic: true,
+              marker: privateMarker,
+            }),
+            fixtureDate,
+          ],
+        );
+      }
+
+      // Referencia independiente del resultado de la API.
+      const databaseEvents = await pool.query<{
+        id: string;
+        event: string;
+        entity: string;
+      }>(`
+        SELECT id::text,
+               evento AS event,
+               entidad AS entity
+        FROM auditoria_eventos
+        ORDER BY creado_en DESC, id
+      `);
+
+      const expectedFullIds = databaseEvents.rows.map(
+        (item) => item.id,
+      );
+
+      const expectedTechnicalIds = databaseEvents.rows
+        .filter((item) =>
+          allowedPairs.has(`${item.entity}:${item.event}`),
+        )
+        .map((item) => item.id);
+
+      assert.ok(expectedFullIds.length > expectedTechnicalIds.length);
+
+      // Administrador: acceso completo.
+      const fullAudit = await readAllAuditPages(adminToken);
+
+      assert.equal(fullAudit.total, expectedFullIds.length);
+
+      assert.deepEqual(
+        fullAudit.items.map((item) => item.id),
+        expectedFullIds,
+      );
+
+      for (const fixture of auditFixtures) {
+        const item = fullAudit.items.find(
+          (event) => event.id === fixture.id,
+        );
+
+        assert.ok(item);
+        assert.equal(item.actorEmployeeNumber, 'TI001');
+        assert.equal(item.entityId, fixture.id);
+        assert.equal(item.details.marker, privateMarker);
+        assert.equal(item.createdAt, fixtureDate);
+      }
+
+      console.log('Auditoria completa de Administrador: OK');
+
+      // TI y auditor: mismo alcance tecnico restringido.
+      for (const [role, token] of [
+        ['TI', technicalToken],
+        ['Auditor', auditorToken],
+      ] as const) {
+        const technicalAudit = await readAllAuditPages(token);
+
+        assert.equal(
+          technicalAudit.total,
+          expectedTechnicalIds.length,
+        );
+
+        assert.deepEqual(
+          technicalAudit.items.map((item) => item.id),
+          expectedTechnicalIds,
+        );
+
+        for (const item of technicalAudit.items) {
+          assert.ok(
+            allowedPairs.has(`${item.entity}:${item.event}`),
+          );
+
+          assert.equal(item.actorEmployeeNumber, null);
+          assert.equal(item.entityId, null);
+          assert.deepEqual(item.details, {});
+
+          assert.equal(
+            new Date(item.createdAt).toISOString(),
+            item.createdAt,
+          );
+        }
+
+        for (const fixture of auditFixtures) {
+          const item = technicalAudit.items.find(
+            (event) => event.id === fixture.id,
+          );
+
+          assert.equal(Boolean(item), fixture.allowed);
+
+          if (item) {
+            assert.equal(item.createdAt, fixtureDate);
+          }
+        }
+
+        assert.equal(
+          JSON.stringify(technicalAudit).includes(privateMarker),
+          false,
+        );
+
+        const outsidePage =
+          Math.ceil(technicalAudit.total / 5) + 1;
+
+        const emptyPage = await request(auditApp)
+          .get(`/admin/audit?page=${outsidePage}&pageSize=5`)
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200);
+
+        assert.deepEqual(emptyPage.body.items, []);
+        assert.equal(emptyPage.body.total, technicalAudit.total);
+
+        console.log(`Confidencialidad PostgreSQL ${role}: OK`);
+        console.log(`Conteo y paginacion ${role}: OK`);
+      }
+
+      // Validar tambien las fechas del historial completo.
+      for (const item of fullAudit.items) {
+        assert.equal(
+          new Date(item.createdAt).toISOString(),
+          item.createdAt,
+        );
+      }
+
+      console.log('Fechas ISO 8601 en PostgreSQL: OK');
+
+      await request(auditApp)
+        .get('/admin/audit')
+        .expect(401);
+
+      await request(auditApp)
+        .get('/admin/audit')
+        .set('Authorization', `Bearer ${collaboratorToken}`)
+        .expect(403);
+
+      // Los parametros externos no pueden ampliar el alcance.
+      const attemptedFullAccess = await request(auditApp)
+        .get('/admin/audit?page=1&pageSize=5&scope=full&role=administrador')
+        .set('Authorization', `Bearer ${technicalToken}`)
+        .expect(200);
+
+      assert.equal(
+        attemptedFullAccess.body.total,
+        expectedTechnicalIds.length,
+      );
+
+      assert.deepEqual(
+        attemptedFullAccess.body.items.map(
+          (item: { id: string }) => item.id,
+        ),
+        expectedTechnicalIds.slice(0, 5),
+      );
+
+      console.log('Elevacion de permisos por parametros bloqueada: OK');
+    } finally {
+      // Eliminar exclusivamente los eventos creados por esta prueba.
+      await pool.query(
+        'DELETE FROM auditoria_eventos WHERE id = ANY($1::uuid[])',
+        [fixtureIds],
+      );
+
+      const remainingFixtures = await pool.query<{ total: string }>(
+        `SELECT COUNT(*)::text AS total
+         FROM auditoria_eventos
+         WHERE id = ANY($1::uuid[])`,
+        [fixtureIds],
+      );
+
+      assert.equal(remainingFixtures.rows[0]?.total, '0');
+
+      console.log('Eventos sinteticos temporales eliminados: OK');
+    }
 
     await request(app)
       .get('/admin/collaborators')
