@@ -325,10 +325,9 @@ mensajes. No borres tablas por ello. Las migraciones reales viven en
 
 Un seed carga datos sintéticos reproducibles para probar colaboradores,
 usuarios, roles, noticias, quejas y auditoría. El seed actual usa una contraseña
-local para las cuentas dummy y hace `upsert`; no necesitas resetear la base.
-**Solo úsalo en una base de desarrollo desechable o tras revisar su impacto:**
-el seed actual puede sobrescribir cuentas, contraseñas, roles, noticias,
-quejas y auditoría sintéticas existentes. No lo ejecutes sobre datos reales.
+local para las cuentas nuevas y no sobrescribe fixtures existentes. **Úsalo
+sólo en una base de desarrollo aislada y desechable**; no lo ejecutes sobre
+datos reales. Al repetirlo no cambia contraseñas, roles ni sesiones existentes.
 
 La contraseña debe tener entre 12 y 128 caracteres. Este bloque la solicita sin
 mostrarla, la entrega temporalmente al seed y luego la elimina del entorno:
@@ -351,7 +350,8 @@ cuentas, quejas, noticias y eventos. No copies la contraseña al README ni a
 ningún archivo versionado.
 
 El identificador confirmado para la demostración es `TI001`, con rol
-`administrador`. Su contraseña es la `DEMO_PASSWORD` que acabas de introducir.
+`administrador`. Si la cuenta se creó en esta ejecución, su contraseña es la
+`DEMO_PASSWORD` introducida; si ya existía, conserva la contraseña anterior.
 
 ## 9. Verificar la base
 
@@ -918,8 +918,7 @@ volúmenes sin autorización. Si falla el arranque, revise `docker compose ps` y
 `docker compose logs --tail 100 api`; no comparta secretos. Si falla el acceso a
 PostgreSQL tras cambiar la contraseña, use la contraseña original del volumen.
 Para reiniciar después de cerrar PowerShell, vuelva a definir los secretos antes
-de ejecutar `docker compose up -d`. El seed normal `db:seed` puede sobrescribir
-fixtures y no es el procedimiento de esta demo.
+de ejecutar `docker compose up -d`. El seed normal `db:seed` no es el procedimiento del modo Docker aislado.
 
 ### Render: configuración propuesta
 

@@ -21,9 +21,10 @@ solo. El reparto empresarial de responsabilidades y la separación funcional
 de acceso confidencial siguen pendientes de aprobación e implementación.
 Los históricos anónimos se conservan; no se aceptan nuevos reportes anónimos.
 
-El seed de desarrollo modifica registros sintéticos existentes, sus roles,
-contraseñas y versiones. Úsalo solo en una base de desarrollo desechable o
-tras revisar su impacto; no lo ejecutes automáticamente sobre datos ajenos.
+El seed de desarrollo inserta fixtures ausentes sin restablecer roles,
+contraseñas ni versiones existentes. Úsalo sólo en una base de desarrollo
+aislada y desechable; no lo ejecutes sobre datos empresariales. Consulta
+[datos sintéticos](docs/database/DUMMY_DATA.md).
 
 ## Estado integrado de las etapas 6–7
 
