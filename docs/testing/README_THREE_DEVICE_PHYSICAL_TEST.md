@@ -1,5 +1,7 @@
 # Prueba física de FALCÓN con tres dispositivos Android
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 > **ESTADO: PENDIENTE DE EJECUCIÓN FÍSICA.** Esta guía describe el protocolo;
 > no registra resultados ni declara la prueba como aprobada.
 

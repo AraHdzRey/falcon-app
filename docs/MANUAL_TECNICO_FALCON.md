@@ -1,5 +1,7 @@
 # Manual técnico FALCÓN
 
+[Índice principal](../README.md) · [Demo y Docker](../README_DEMO_FALCON.md) · [Render](../README_RENDER_FALCON.md)
+
 **Versión:** integración etapas 1–7 · **Alcance:** desarrollo y demo con datos sintéticos.
 La rama canónica es `integration/falcon-unified-api`; compruebe el PR antes de asumir que esta entrega ya fue fusionada. La guía histórica solicitada `FALCON_Manual_Instalacion_Paso_a_Paso_Equipo(2).docx` no se encontró; no se usó como fuente.
 
@@ -14,7 +16,7 @@ Negocio: Express + TypeScript — autenticación, roles, módulos y auditoría
 Datos: PostgreSQL 18 — esquema canónico y migraciones 001–004
 ```
 
-El teléfono no se conecta directamente a PostgreSQL. Docker ofrece API y base aislada o API conectada a PostgreSQL local. Render está preparado, no desplegado ni validado; su base demo sería independiente y sintética.
+El teléfono no se conecta directamente a PostgreSQL. Docker ofrece API y base aislada o API conectada a PostgreSQL local. Render está preparado; su estado remoto no está verificado; su base demo sería independiente y sintética.
 
 ## Componentes y versiones
 
@@ -69,7 +71,7 @@ docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
 
 ## Render, pruebas y mantenimiento
 
-Render usaría `backend/Dockerfile` y PostgreSQL propio mediante URL interna; **no ejecuta Docker Compose**. `render.yaml` selecciona planes gratuitos y prohíbe acceso externo inicialmente. El inicializador externo exige URL y base demo exactas, TLS verificado y base vacía; no se ha probado en Render. Su proxy y TLS interno requieren validación antes de exponer la demo. Véase el procedimiento y límites en la [guía de demo](../README_DEMO_FALCON.md#render-propuesta-no-desplegada).
+Render usaría `backend/Dockerfile` y PostgreSQL propio mediante URL interna; **no ejecuta Docker Compose**. `render.yaml` selecciona planes gratuitos y prohíbe acceso externo inicialmente. El inicializador externo exige URL y base demo exactas, TLS verificado y base vacía; no se ha probado en Render. Su proxy y TLS interno requieren validación antes de exponer la demo. Véase el procedimiento y límites en la [guía de demo](../README_RENDER_FALCON.md).
 
 En backend: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`; en frontend: `npm run typecheck`, `npm run lint`, `npm test`, `npm run web`. No confunda pruebas omitidas o mocks con integración real. Hay evidencia previa de Docker aislado, lectura de `falcon_db` y PDF sintético en Edge; Android/iOS y A/B/C físicos, Render y sus controles reales siguen pendientes.
 

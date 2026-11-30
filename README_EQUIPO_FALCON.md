@@ -1,5 +1,9 @@
 # FALCÓN — GUÍA OBLIGATORIA PARA TODO EL EQUIPO
 
+> [Índice principal](README.md) · [Demo y Docker](README_DEMO_FALCON.md) · [Render](README_RENDER_FALCON.md) · [Manual de usuario](docs/MANUAL_USUARIO_FALCON.md)
+
+La entrega propuesta está en `release/falcon-etapas-6-7` (PR #10); verifica su estado antes de usar la rama canónica. Web funciona sólo en línea; Android/iOS conservan SQLite/outbox para operaciones admitidas. La base demo de Render es independiente de `falcon_db` local.
+
 Este documento explica de forma directa cómo trabajar en Proyecto FALCÓN.
 
 Antes de modificar código, base de datos, frontend o backend, leer este archivo completo.

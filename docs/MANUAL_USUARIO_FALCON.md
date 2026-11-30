@@ -1,5 +1,7 @@
 # Manual de usuario FALCÓN
 
+[Índice principal](../README.md) · [Demo y Docker](../README_DEMO_FALCON.md) · [Render](../README_RENDER_FALCON.md)
+
 **Versión:** integración etapas 1–7. Este manual describe pantallas existentes; las pruebas físicas Android/iOS y A/B/C siguen pendientes. Para instalar el entorno consulte la [guía de demo](../README_DEMO_FALCON.md).
 
 ## Acceso y navegación

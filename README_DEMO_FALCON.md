@@ -1,5 +1,7 @@
 # FALCÓN — GUÍA DE DEMOSTRACIÓN Y ARRANQUE COMPLETO
 
+[Índice principal](README.md) · [Render](README_RENDER_FALCON.md) · [Manual técnico](docs/MANUAL_TECNICO_FALCON.md)
+
 Esta guía permite levantar una copia funcional de FALCÓN desde Git en una
 computadora Windows nueva. Está escrita para seguirse literalmente: copia cada
 comando, comprueba el resultado indicado y sólo entonces continúa.
@@ -120,7 +122,7 @@ Android se puede obtener una versión compatible desde
 [`expo.dev/go`](https://expo.dev/go). No actualices el proyecto sólo porque el
 teléfono tenga otra versión de Expo Go.
 
-## 1. Clonar el repositorio y elegir la rama oficial
+## 1. Clonar el repositorio y elegir la rama de entrega
 
 **COPIA:**
 
@@ -129,15 +131,15 @@ cd $HOME\Desktop
 git clone https://github.com/AraHdzRey/falcon-app.git
 cd falcon-app
 git fetch origin
-git switch integration/falcon-unified-api
-git pull --ff-only origin integration/falcon-unified-api
+git switch release/falcon-etapas-6-7
+git pull --ff-only origin release/falcon-etapas-6-7
 git branch --show-current
 ```
 
 **DEBES VER AL FINAL:**
 
 ```text
-integration/falcon-unified-api
+release/falcon-etapas-6-7
 ```
 
 **SI `falcon-app` YA EXISTE:** no vuelvas a clonar encima. Entra en esa carpeta,
@@ -846,7 +848,7 @@ sin secretos ni información real.
 ## Etapa 7: Docker local y Render (preparación)
 
 **Estado:** configuración preparada; consulte el informe de la etapa para saber si
-se pudo ejecutar Docker. Render no está desplegado. No cree recursos ni active
+se pudo ejecutar Docker. El estado actual de Render no se ha verificado en esta revisión. No cree recursos ni active
 planes sin revisar costos, permisos y datos sintéticos con el equipo.
 
 ### Docker en Windows
@@ -919,7 +921,7 @@ Para reiniciar después de cerrar PowerShell, vuelva a definir los secretos ante
 de ejecutar `docker compose up -d`. El seed normal `db:seed` puede sobrescribir
 fixtures y no es el procedimiento de esta demo.
 
-### Render: propuesta, no desplegada
+### Render: configuración propuesta
 
 La plantilla `render.yaml` describe un Web Service Docker gratuito y PostgreSQL
 independiente gratuito con acceso externo bloqueado. La API usa la conexión
@@ -997,7 +999,7 @@ curl.exe -i http://127.0.0.1:3000/health/db
 No ejecute migraciones ni seeds sobre la base existente desde este modo sin una
 instrucción expresa separada. Para PostgreSQL remoto compartido en Render se
 necesitan una base demo autorizada, `DATABASE_URL` interna, reglas de acceso y
-validación TLS/proxy; no se ha creado ni desplegado ningún recurso remoto.
+validación TLS/proxy; el estado remoto no se ha verificado en esta revisión.
 La descarga de PDF en Expo Web usa Bearer y una URL de objeto temporal; requiere
 que el origen Web esté en `CORS_ORIGINS`. Las pruebas físicas nativas pendientes
 no se sustituyen por las pruebas automatizadas.
@@ -1021,7 +1023,7 @@ API; nunca se introduce en Expo.
 
 En Web, la sesión se conserva sólo en memoria: al recargar hay que iniciar sesión
 otra vez. iOS y Android siguen usando SecureStore. Web utiliza los datos de la API en memoria y no ofrece sincronización SQLite
-o cola offline. La sesión se pierde al recargar. La configuración Metro mantiene
+o cola offline. La configuración Metro mantiene
 WASM y cabeceras COOP/COEP; el cambio Web se comprobó en Edge con sesión simulada y API sintética. No se debe considerar validado el funcionamiento offline Web.
 
 Para detener sólo la API del modo local, conservando bases y volúmenes, vuelva a

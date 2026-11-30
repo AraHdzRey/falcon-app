@@ -1,5 +1,7 @@
 # Documentación FALCÓN
 
+[Índice principal](../README.md) · [Guía de Render](../README_RENDER_FALCON.md) · [Manual técnico](MANUAL_TECNICO_FALCON.md) · [Manual de usuario](MANUAL_USUARIO_FALCON.md)
+
 Este archivo es el mapa de la documentación del repositorio. No es necesario
 leer todos los documentos: elige primero la tarea que vas a realizar y consulta
 la guía correspondiente.
@@ -9,7 +11,7 @@ la guía correspondiente.
 | Necesito... | Documento |
 | --- | --- |
 | Levantar el sistema completo y preparar una demostración | [`../README_DEMO_FALCON.md`](../README_DEMO_FALCON.md) |
-| Entender la fase vigente | [`phases/README_PHASE_1_1.md`](phases/README_PHASE_1_1.md) |
+| Consultar el cierre histórico de Fase 1.1 | [`phases/README_PHASE_1_1.md`](phases/README_PHASE_1_1.md) |
 | Entender la evolución del proyecto | [`phases/README.md`](phases/README.md) |
 | Entender la arquitectura local | [`architecture/LOCAL_API_ARCHITECTURE.md`](architecture/LOCAL_API_ARCHITECTURE.md) |
 | Entender el modo offline | [`architecture/OFFLINE_FIRST_ARCHITECTURE.md`](architecture/OFFLINE_FIRST_ARCHITECTURE.md) |
@@ -55,14 +57,14 @@ para trazabilidad, pero no sustituyen Swagger ni `/openapi.json`.
 | [`audit/FALCON_ENDPOINT_MATRIX.md`](audit/FALCON_ENDPOINT_MATRIX.md) | REFERENCIA | Matriz de endpoints de ramas antiguas y Fases 0.9/1.0; no incluye los módulos completos de Fase 1.1. |
 | [`audit/FALCON_SERVICE_CONNECTIONS.md`](audit/FALCON_SERVICE_CONNECTIONS.md) | REFERENCIA | Compara puertos y conexiones históricas, incluido el experimento aislado de noticias. |
 | [`collaboration/README_DATABASE_ADAPTATION_GUIDE.md`](collaboration/README_DATABASE_ADAPTATION_GUIDE.md) | ACTUAL | Guía para adaptar ramas, tablas y módulos anteriores al modelo canónico sin duplicar arquitectura. |
-| [`database/DATABASE_MODEL.md`](database/DATABASE_MODEL.md) | ACTUAL | Inventario del modelo producido por las migraciones 001, 002 y 003. |
+| [`database/DATABASE_MODEL.md`](database/DATABASE_MODEL.md) | HISTÓRICO | Inventario histórico de las migraciones 001–003; consulta también 004 en el manual técnico. |
 | [`database/DUMMY_DATA.md`](database/DUMMY_DATA.md) | ACTUAL | Describe el dataset sintético, su privacidad y el uso seguro de `DEMO_PASSWORD`. |
 | [`database/FALCON_DATABASE_AUDIT.md`](database/FALCON_DATABASE_AUDIT.md) | HISTÓRICO | Auditoría del 14-11-2026 previa a la migración 003; sus brechas ya no definen el estado actual. |
 | [`database/PHASE_1_0_DATABASE_REPORT.md`](database/PHASE_1_0_DATABASE_REPORT.md) | HISTÓRICO | Reporte de implementación y validación de la base reproducible de Fase 1.0. |
 | [`database/README_DATABASE.md`](database/README_DATABASE.md) | ACTUAL | Guía operativa de `falcon_db`, `falcon_test`, `backend/migrations/`, seeds, verificación y respaldos. |
 | [`environment/FALCON_TOOLCHAIN_FINAL.md`](environment/FALCON_TOOLCHAIN_FINAL.md) | HISTÓRICO | Fotografía del equipo y toolchain al cierre de Fase 0.9; no es un requisito universal actualizado. |
 | [`environment/LOCAL_DEVELOPMENT_SETUP.md`](environment/LOCAL_DEVELOPMENT_SETUP.md) | ACTUAL | Preparación de dependencias, variables locales, PostgreSQL, backend, frontend y red de desarrollo. |
-| [`phases/README.md`](phases/README.md) | ACTUAL | Índice de fases; identifica Fase 1.1 como vigente y conserva pendientes físicos. |
+| [`phases/README.md`](phases/README.md) | ACTUAL | Índice histórico de fases y pendientes físicos. |
 | [`phases/README_PHASE_0_9.md`](phases/README_PHASE_0_9.md) | HISTÓRICO | Cierre de arquitectura local, autenticación y offline-first heredados por fases posteriores. |
 | [`phases/README_PHASE_1_0.md`](phases/README_PHASE_1_0.md) | HISTÓRICO | Cierre de migraciones, seeds y base reproducible heredados por Fase 1.1. |
 | [`phases/README_PHASE_1_1.md`](phases/README_PHASE_1_1.md) | ACTUAL | Descripción de la fase vigente y de la API modular unificada. |

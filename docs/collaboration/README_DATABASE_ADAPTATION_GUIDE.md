@@ -1,5 +1,7 @@
 # Guía de adaptación de bases de datos y módulos
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 Esta guía describe cómo integrar trabajo previo en la rama
 `integration/falcon-unified-api` sin duplicar la base, la identidad, la API ni
 los servicios de FALCÓN. Refleja el estado publicado de la Fase 1.1.
@@ -163,12 +165,7 @@ cuenta activa; la escritura requiere `editor_noticias` o `administrador`.
 
 ### Quejas
 
-El módulo usa `categorias_queja`, `estados_queja` y `quejas`. Una queja
-identificada requiere autenticación. Una queja anónima guarda
-`remitente_usuario_id` como `NULL`, no vincula colaborador o usuario, no asigna
-un actor identificable en auditoría y devuelve sólo el folio público. El
-seguimiento público expone únicamente estado y fechas previstas por el
-contrato.
+El buzón usa `categorias_queja`, `estados_queja` y `quejas`. Los reportes nuevos son identificados y requieren sesión; el remitente procede del JWT. Los colaboradores consultan sus propios casos. La bandeja y el PDF requieren el rol `administrador` vigente. Se conservan históricos anónimos sin inventar remitente.
 
 ### Auditoría
 
@@ -179,30 +176,7 @@ anónima en `detalles`.
 
 ## Migraciones
 
-Las migraciones publicadas son:
-
-1. `001_auth.sql`: identidad, cuentas y roles;
-2. `002_offline_sync.sql`: estado de sincronización, noticias y operaciones;
-3. `003_complaints_audit.sql`: catálogos de quejas, quejas y auditoría.
-
-La Fase 1.1 no creó una migración `004`: el esquema existente cubrió sus
-módulos. No se edita una migración ya publicada. La siguiente evolución debe
-usar el siguiente número disponible, por ejemplo `004_nombre.sql`, seguida por
-`005_nombre.sql` y `006_nombre.sql`.
-
-### Conflictos entre colaboradores
-
-Si dos ramas paralelas crean:
-
-```text
-Persona A: 004_directory.sql
-Persona B: 004_news.sql
-```
-
-antes de integrar se conserva una como `004_directory.sql` y se renumera la
-otra, por ejemplo, a `005_news.sql`. También se actualizan las pruebas y la
-documentación que mencionen el nombre anterior. La numeración se decide contra
-la rama de integración actualizada, no contra una copia antigua.
+Las migraciones presentes son `001_auth.sql`, `002_offline_sync.sql`, `003_complaints_audit.sql` y `004_falcon_te_escucha.sql`. No edites migraciones aplicadas. Antes de crear otra, verifica el siguiente número disponible en la rama actual e integra y renumera únicamente migraciones aún no aplicadas. Consulta el [manual técnico](../MANUAL_TECNICO_FALCON.md).
 
 ## Seeds
 
@@ -266,57 +240,7 @@ No se crea otro Swagger ni otro puerto para noticias, quejas o directorio.
 
 ## Endpoints disponibles
 
-El OpenAPI de Fase 1.1 contiene **23 paths** y **26 operaciones HTTP**. En la
-tabla se agrupan las operaciones que comparten path para conservar el conteo
-real de 23 rutas.
-
-| Módulo | Método | Endpoint | Acceso o rol |
-| --- | --- | --- | --- |
-| Health | GET | `/health` | Público |
-| Health | GET | `/health/db` | Público |
-| Auth | POST | `/auth/login` | Público; rate limit |
-| Auth | GET | `/auth/me` | Cuenta activa autenticada |
-| Auth | POST | `/auth/logout` | Cuenta activa autenticada |
-| Admin | GET | `/admin/ping` | `administrador` |
-| Directory | GET | `/directory` | Cuenta activa autenticada |
-| Directory | GET | `/profile/me` | Cuenta activa autenticada |
-| Admin | GET / POST | `/admin/collaborators` | GET: `administrador`, `capital_humano` o `director`; POST: `administrador` |
-| Admin | PUT | `/admin/collaborators/{id}` | `administrador` |
-| Admin | PATCH | `/admin/collaborators/{id}/deactivate` | `administrador` |
-| Admin | PATCH | `/admin/collaborators/{id}/reactivate` | `administrador` |
-| News | GET / POST | `/news` | GET: cuenta activa; POST: `editor_noticias` o `administrador` |
-| News | GET / PATCH | `/news/{id}` | GET: cuenta activa; PATCH: `editor_noticias` o `administrador` |
-| Complaints | GET | `/complaint-categories` | Público |
-| Complaints | POST | `/complaints` | Público si es anónima; autenticado si es identificada |
-| Tracking | GET | `/complaints/track/{folio}` | Público |
-| Complaints | GET | `/admin/complaints` | `responsable_quejas`, `administrador` o `director` |
-| Complaints | GET | `/admin/complaints/{id}` | `responsable_quejas`, `administrador` o `director` |
-| Complaints | PATCH | `/admin/complaints/{id}/status` | `responsable_quejas`, `administrador` o `director` |
-| Audit | GET | `/admin/audit` | `administrador` o `auditor` |
-| Sync | GET | `/sync/changes` | Cuenta activa autenticada |
-| Sync | POST | `/sync/operations` | `editor_noticias` o `administrador` |
-
-`/docs` y `/openapi.json` son superficies de documentación servidas por la
-aplicación, pero no forman parte de los 23 paths declarados en el documento
-OpenAPI.
-
-### Adaptar un endpoint antiguo
-
-Antes:
-
-```text
-PATCH /api/admin/empleados/:id/desactivar
-```
-
-Equivalente actual:
-
-```text
-PATCH /admin/collaborators/:id/deactivate
-```
-
-La adaptación debe actualizar la ruta, el modelo (`colaboradores` y
-`usuarios`), la autorización de `administrador`, el SQL parametrizado y las
-pruebas. No se habilita un alias `/api/*` para conservar el backend antiguo.
+Consulta el contrato actual en `/docs` y `/openapi.json` con la API en ejecución. El conteo y los permisos de la Fase 1.1 histórica ya no describen los módulos integrados. La API comprueba sesión, rol y titularidad; el cliente no concede permisos.
 
 ## No fusionar ramas antiguas completas
 

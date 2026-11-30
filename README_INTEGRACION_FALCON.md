@@ -1,6 +1,8 @@
 # FALCÓN — Integración, evidencia y pendientes
 
-Este documento describe el contenido propuesto de `integration/falcon-next` y
+[Índice principal](README.md) · [Guía Render](README_RENDER_FALCON.md) · [Manual técnico](docs/MANUAL_TECNICO_FALCON.md)
+
+Este documento describe el contenido propuesto de `release/falcon-etapas-6-7` y
 su PR hacia `integration/falcon-unified-api`. La presencia de esta guía no
 demuestra por sí sola que el PR ya se haya fusionado: comprueba su estado y el
 HEAD remoto antes de usar la rama canónica.
@@ -88,7 +90,7 @@ base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
 - **Pendiente:** probar el inicializador externo sobre una base demo Render real. La capa
   gratuita no ofrece shell ni jobs puntuales. La configuración de un salto del
   proxy tiene pruebas simuladas; su topología y límite deben validarse en Render
-  antes de exponer la demo. Render no se ha desplegado ni verificado. En Web,
+  antes de exponer la demo. El estado de un despliegue Render existente no se ha verificado en esta revisión. En Web,
   la sesión vive sólo en memoria y opera en línea mediante la API sin cola ni
   SQLite offline. Edge mostró EN LÍNEA y PDF HTTP 200 con sesión simulada y
   backend sintético aislado; no sustituye las pruebas físicas.
