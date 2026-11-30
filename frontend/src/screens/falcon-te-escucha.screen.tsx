@@ -12,7 +12,6 @@ import {
 import {
   createComplaint,
   fetchAdminComplaintById,
-  fetchAdminComplaints,
   fetchComplaintCategories,
   fetchMyComplaints,
   getComplaintPdfUrl,
@@ -21,22 +20,25 @@ import {
   type FalconUser,
 } from '../api/client';
 import { COLORS } from '../constants/colors';
+import { exportComplaintPdfsForView, fetchAdminComplaintsForView } from '../features/complaints/grouped-admin';
 import { cleanupExpiredComplaintPdfs, exportComplaintPdf } from '../features/complaints/pdf-export';
 import {
   COMPLAINT_DESCRIPTION_MAX_LENGTH,
   COMPLAINT_NOTE_MAX_LENGTH,
   COMPLAINT_SEVERITY_OPTIONS,
   COMPLAINT_STATUS_OPTIONS,
+  COMPLAINT_STATUS_GROUPS,
   COMPLAINT_SUBJECT_MAX_LENGTH,
   COMPLAINT_TYPE_OPTIONS,
   DEFAULT_COMPLAINT_CATEGORIES,
   getComplaintSeverityLabel,
   getComplaintStatusLabel,
+  getAdministrativeStatusNote,
   getComplaintTypeLabel,
   getSeverityBadgePalette,
   getStatusBadgePalette,
   validateComplaintForm,
-  type AdminComplaintFilters,
+  type AdminViewFilters,
   type ComplaintCategory,
   type ComplaintRecord,
   type ComplaintSeverity,
@@ -92,7 +94,7 @@ function SingleSelectCheckboxGroup<T extends string>({
             disabled={disabled}
             accessibilityRole="checkbox"
             accessibilityState={{ checked, disabled }}
-            accessibilityLabel={option.label}
+            accessibilityLabel={option.description ? `${option.label}. ${option.description}` : option.label}
           >
             <View
               style={[
@@ -190,7 +192,7 @@ export default function FalconTeEscuchaScreen({
     useState<ComplaintTrackingResult | null>(null);
 
   // Estado de "Bandeja general" (exclusivo administrador)
-  const [adminFilters, setAdminFilters] = useState<AdminComplaintFilters>({});
+  const [adminFilters, setAdminFilters] = useState<AdminViewFilters>({});
   const [adminCases, setAdminCases] = useState<ComplaintRecord[]>([]);
   const [adminTotal, setAdminTotal] = useState(0);
   const [adminSummary, setAdminSummary] =
@@ -261,17 +263,12 @@ export default function FalconTeEscuchaScreen({
   }, [token]);
 
   const reloadAdminCases = useCallback(
-    async (filtersToApply: AdminComplaintFilters) => {
+    async (filtersToApply: AdminViewFilters) => {
       if (!isAdmin) return;
       setLoadingAdminCases(true);
       setAdminError(null);
       try {
-        const response = await fetchAdminComplaints(
-          token,
-          filtersToApply,
-          1,
-          50,
-        );
+        const response = await fetchAdminComplaintsForView(token, filtersToApply);
         setAdminCases(response.items);
         setAdminTotal(response.total);
         setAdminSummary(response.summary);
@@ -347,7 +344,7 @@ export default function FalconTeEscuchaScreen({
     let active = true;
     const loadTray = async () => {
       try {
-        const response = await fetchAdminComplaints(token, adminFilters, 1, 50);
+        const response = await fetchAdminComplaintsForView(token, adminFilters);
         if (!active) return;
         setAdminCases(response.items);
         setAdminTotal(response.total);
@@ -372,7 +369,7 @@ export default function FalconTeEscuchaScreen({
     };
   }, [adminFilters, isAdmin, token]);
 
-  const handleApplyFilter = (nextFilters: AdminComplaintFilters) => {
+  const handleApplyFilter = (nextFilters: AdminViewFilters) => {
     setLoadingAdminCases(true);
     setAdminError(null);
     setAdminFilters(nextFilters);
@@ -495,15 +492,12 @@ export default function FalconTeEscuchaScreen({
     if (exportingSummaryPdf) return;
     setExportingSummaryPdf(true);
     try {
-      await exportComplaintPdf(getComplaintPdfUrl({
-        scope: 'summary',
-        filters: adminFilters,
-      }), token);
+      await exportComplaintPdfsForView(token, adminFilters, exportComplaintPdf);
     } catch (error) {
       Alert.alert(
         'No se pudo exportar el PDF',
         error instanceof Error
-          ? error.message
+          ? `${error.message}${adminFilters.status === 'IN_REVIEW' ? ' Si ya descargaste un PDF, revísalo antes de reintentar.' : ''}`
           : 'Verifica tu conexión con el servidor local.',
       );
     } finally {
@@ -677,6 +671,9 @@ export default function FalconTeEscuchaScreen({
           <Text style={styles.sectionTitle}>Información del reporte</Text>
           <View style={styles.badgeRow}>
             {renderStatusBadge(caseDetail.status.code, caseDetail.status.name)}
+            {getAdministrativeStatusNote(caseDetail.status.code) && (
+              <Text style={styles.infoValue}>{getAdministrativeStatusNote(caseDetail.status.code)}</Text>
+            )}
             {renderSeverityBadge(caseDetail.severity, 'Gravedad oficial')}
             {renderSeverityBadge(
               caseDetail.reportedSeverity,
@@ -716,7 +713,7 @@ export default function FalconTeEscuchaScreen({
             </View>
             {caseDetail.resolvedAt && (
               <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Resuelto:</Text>
+                <Text style={styles.infoLabel}>Atendido:</Text>
                 <Text style={styles.infoValue}>
                   {formatNewsDate(caseDetail.resolvedAt, true)}
                 </Text>
@@ -909,7 +906,7 @@ export default function FalconTeEscuchaScreen({
                 onPress={() => void handleExportSummaryPdf()}
                 disabled={exportingSummaryPdf}
                 accessibilityRole="button"
-                accessibilityLabel="Exportar PDF"
+                accessibilityLabel={adminFilters.status === 'IN_REVIEW' ? 'Exportar dos PDF filtrados' : 'Exportar PDF'}
               >
                 {exportingSummaryPdf ? (
                   <View style={styles.pdfLoadingRow}>
@@ -917,11 +914,14 @@ export default function FalconTeEscuchaScreen({
                     <Text style={styles.pdfButtonText}>Generando PDF...</Text>
                   </View>
                 ) : (
-                  <Text style={styles.pdfButtonText}>Exportar PDF</Text>
+                  <Text style={styles.pdfButtonText}>{adminFilters.status === 'IN_REVIEW' ? 'Exportar 2 PDF' : 'Exportar PDF'}</Text>
                 )}
               </Pressable>
             </View>
 
+            {adminFilters.status === 'IN_REVIEW' && (
+              <Text style={styles.sectionSubtitle}>La exportación genera dos PDF: uno por cada estado interno.</Text>
+            )}
             <View style={styles.summaryGrid}>
               {(
                 [
@@ -1018,7 +1018,7 @@ export default function FalconTeEscuchaScreen({
                   Todos
                 </Text>
               </Pressable>
-              {COMPLAINT_STATUS_OPTIONS.map((opt) => {
+              {COMPLAINT_STATUS_GROUPS.map((opt) => {
                 const selected = adminFilters.status === opt.value;
                 return (
                   <Pressable

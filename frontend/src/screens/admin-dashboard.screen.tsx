@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORS } from '../constants/colors';
-import { DashboardError, fetchAdminDashboard, type AdminDashboardSummary } from '../features/admin/dashboard';
+import { DashboardError, fetchAdminDashboard, visibleComplaintCounts, type AdminDashboardSummary } from '../features/admin/dashboard';
 
 type Props = { name: string; token: string; online: boolean; onNews: () => void;
   onComplaints: () => void; onDirectory: () => void; onProfile: () => void };
@@ -32,6 +32,7 @@ export default function AdminDashboardScreen({ name, token, online, onNews, onCo
     { title: 'Mi perfil', icon: '♙', action: onProfile },
   ];
   const count = (value: number | undefined) => value === undefined ? 'No disponible' : String(value);
+  const complaintCounts = summary ? visibleComplaintCounts(summary.complaints) : null;
   return (
     <View style={styles.root}>
       <View style={styles.welcome}>
@@ -51,7 +52,7 @@ export default function AdminDashboardScreen({ name, token, online, onNews, onCo
       <View style={styles.grid}>
         <View style={styles.card}><Text style={styles.cardTitle}>Noticias</Text><Text style={styles.metric}>{count(summary?.news.published)}</Text><Text style={styles.help}>Publicadas</Text><Text style={styles.help}>Retiradas: {count(summary?.news.retired)}</Text></View>
         <View style={styles.card}><Text style={styles.cardTitle}>Directorio</Text><Text style={styles.metric}>{count(summary?.directory.active)}</Text><Text style={styles.help}>Colaboradores activos</Text></View>
-        <View style={styles.wideCard}><Text style={styles.cardTitle}>Falcón te escucha</Text><View style={styles.row}><View><Text style={styles.metric}>{count(summary?.complaints.open)}</Text><Text style={styles.help}>Abiertos</Text></View><View><Text style={styles.metric}>{count(summary?.complaints.inProgress)}</Text><Text style={styles.help}>En seguimiento</Text></View><View><Text style={styles.metric}>{count(summary?.complaints.resolved)}</Text><Text style={styles.help}>Resueltos</Text></View></View>
+        <View style={styles.wideCard}><Text style={styles.cardTitle}>Falcón te escucha</Text><View style={styles.row}><View><Text style={styles.metric}>{count(complaintCounts?.open)}</Text><Text style={styles.help}>Caso abierto</Text></View><View><Text style={styles.metric}>{count(complaintCounts?.inReview)}</Text><Text style={styles.help}>En revisión</Text></View><View><Text style={styles.metric}>{count(complaintCounts?.closed)}</Text><Text style={styles.help}>Cerrado</Text></View></View>
           <Text style={styles.help}>Gravedad — Baja: {count(summary?.complaints.severity.low)} · Media: {count(summary?.complaints.severity.medium)} · Alta: {count(summary?.complaints.severity.high)} · Crítica: {count(summary?.complaints.severity.critical)} · Sin clasificar: {count(summary?.complaints.severity.unclassified)}</Text>
         </View>
       </View>
