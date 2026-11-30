@@ -250,7 +250,11 @@ export interface ModulesRepository {
     actor: SessionUser,
     details: ComplaintReportExportDetails,
   ): Promise<void>;
-  listAudit(page: number, pageSize: number): Promise<{
+  listAudit(
+    page: number,
+    pageSize: number,
+    scope?: 'full' | 'technical',
+  ): Promise<{
     items: AuditView[];
     total: number;
   }>;

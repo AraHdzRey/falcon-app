@@ -1443,3 +1443,22 @@ test('auditor puede consultar bitácora paginada y colaborador no', async () => 
   assert.equal(response.status, 200);
   assert.equal(response.body.total, 1);
 });
+
+
+test('auditor recibe eventos técnicos redactados, sin elevar alcance desde query', async () => {
+  const { app, repository, modulesRepository, tokens } = setup();
+  const token = tokens.sign({ userId: 10, tokenVersion: 0 });
+  const endpoint = '/admin/audit?page=1&pageSize=10&scope=full';
+  await request(app).get(endpoint).expect(401);
+  repository.sessionUser = { ...collaborator, role: 'colaborador' };
+  await request(app).get(endpoint).set('Authorization', `Bearer ${token}`).expect(403);
+  repository.sessionUser = { ...collaborator, role: 'auditor' };
+  const restricted = await request(app).get(endpoint).set('Authorization', `Bearer ${token}`).expect(200);
+  assert.equal(restricted.body.items[0].actorEmployeeNumber, null);
+  assert.equal(restricted.body.items[0].entityId, null);
+  assert.deepEqual(restricted.body.items[0].details, {});
+  repository.sessionUser = { ...collaborator, role: 'administrador' };
+  const full = await request(app).get(endpoint).set('Authorization', `Bearer ${token}`).expect(200);
+  assert.equal(full.body.items[0].actorEmployeeNumber, modulesRepository.auditEvents[0]?.actorEmployeeNumber);
+  assert.deepEqual(full.body.items[0].details, { version: 5 });
+});

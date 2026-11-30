@@ -22,11 +22,34 @@ export const createAuditRouter = (
         return;
       }
       try {
+        const scope = res.locals.authUser?.role === 'administrador'
+          ? 'full'
+          : 'technical';
+
         const result = await repository.listAudit(
           pagination.page,
           pagination.pageSize,
+          scope,
         );
-        res.status(200).json({ status: 'ok', ...result, ...pagination });
+
+        const items = scope === 'full'
+          ? result.items
+          : result.items.map((item) => ({
+              id: item.id,
+              event: item.event,
+              entity: item.entity,
+              createdAt: item.createdAt,
+              actorEmployeeNumber: null,
+              entityId: null,
+              details: {},
+            }));
+
+        res.status(200).json({
+          status: 'ok',
+          items,
+          total: result.total,
+          ...pagination,
+        });
       } catch (error) {
         next(error);
       }
