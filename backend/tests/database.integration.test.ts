@@ -21,13 +21,15 @@ test(
   const pool = createPool(config);
   const repository = createPostgresRepository(pool);
   const modulesRepository = createModulesRepository(pool);
-  const app = createApp({
+  const appDependencies = {
     authRepository: repository,
     healthRepository: repository,
     syncRepository: repository,
     modulesRepository,
     tokens: createTokenService(config.jwtSecret),
-  });
+  };
+
+  let app = createApp(appDependencies);
 
   try {
     const validAdmin = await request(app)
@@ -136,25 +138,181 @@ test(
     const collaboratorId = Number(createdCollaborator.body.collaborator.id);
     assert.ok(collaboratorId > 0);
     assert.equal('temporaryPassword' in createdCollaborator.body.collaborator, false);
+
+    const readSyntheticTokenVersion = async (): Promise<number> => {
+      const result = await pool.query<{ version: number }>(
+        `SELECT token_version AS version
+         FROM usuarios
+         WHERE colaborador_id = $1`,
+        [collaboratorId],
+      );
+      const row = result.rows[0];
+      assert.ok(row);
+      return row.version;
+    };
+
+    const initialVersion = await readSyntheticTokenVersion();
+    assert.equal(initialVersion, 0);
+
+    // El sexto intento debe activar el limitador real.
+    await request(app)
+      .post('/auth/login')
+      .send({ employeeId: syntheticEmployee, password })
+      .expect(429);
+
+    console.log('Rate limiter de autenticacion: OK');
+
+    // Nueva instancia para aislar el contador de solicitudes.
+    // Se conservan PostgreSQL y el servicio de tokens.
+    app = createApp(appDependencies);
+
+    const syntheticLogin = await request(app)
+      .post('/auth/login')
+      .send({ employeeId: syntheticEmployee, password })
+      .expect(200);
+
+    assert.equal(syntheticLogin.body.user.role, 'colaborador');
+
+    const originalToken = String(syntheticLogin.body.token);
+
+    const updatedProfile = {
+      name: 'Integración Sintética Actualizada',
+      email: `${syntheticEmployee.toLowerCase()}@example.test`,
+      position: 'Especialista QA',
+      area: 'TI',
+    };
+
+    // Editar datos personales no debe revocar sesiones.
     await request(app)
       .put(`/admin/collaborators/${collaboratorId}`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        name: 'Integración Sintética Actualizada',
-        email: `${syntheticEmployee.toLowerCase()}@example.test`,
-        position: 'Especialista QA',
-        area: 'TI',
-        role: 'colaborador',
-      })
+      .send({ ...updatedProfile, role: 'colaborador' })
       .expect(200);
+
+    assert.equal(await readSyntheticTokenVersion(), initialVersion);
+
+    await request(app)
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${originalToken}`)
+      .expect(200);
+
+    // Cambiar el rol debe revocar el token anterior.
+    await request(app)
+      .put(`/admin/collaborators/${collaboratorId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ ...updatedProfile, role: 'ti' })
+      .expect(200);
+
+    assert.equal(await readSyntheticTokenVersion(), initialVersion + 1);
+
+    await request(app)
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${originalToken}`)
+      .expect(401);
+
+    const technicalLogin = await request(app)
+      .post('/auth/login')
+      .send({ employeeId: syntheticEmployee, password })
+      .expect(200);
+
+    assert.equal(technicalLogin.body.user.role, 'ti');
+
+    const technicalToken = String(technicalLogin.body.token);
+
+    // TI puede consultar auditoría, pero no administrar colaboradores.
+    await request(app)
+      .get('/admin/audit?page=1&pageSize=10')
+      .set('Authorization', `Bearer ${technicalToken}`)
+      .expect(200);
+
+    await request(app)
+      .get('/admin/collaborators')
+      .set('Authorization', `Bearer ${technicalToken}`)
+      .expect(403);
+
+    // Guardar el mismo rol no debe revocar la sesión.
+    await request(app)
+      .put(`/admin/collaborators/${collaboratorId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ ...updatedProfile, role: 'ti' })
+      .expect(200);
+
+    assert.equal(await readSyntheticTokenVersion(), initialVersion + 1);
+
+    await request(app)
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${technicalToken}`)
+      .expect(200);
+
+    // Restaurar el perfil Usuario debe revocar el token de TI.
+    await request(app)
+      .put(`/admin/collaborators/${collaboratorId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ ...updatedProfile, role: 'colaborador' })
+      .expect(200);
+
+    assert.equal(await readSyntheticTokenVersion(), initialVersion + 2);
+
+    await request(app)
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${technicalToken}`)
+      .expect(401);
+
+    const restoredLogin = await request(app)
+      .post('/auth/login')
+      .send({ employeeId: syntheticEmployee, password })
+      .expect(200);
+
+    assert.equal(restoredLogin.body.user.role, 'colaborador');
+
+    const restoredToken = String(restoredLogin.body.token);
+
+    await request(app)
+      .get('/admin/audit')
+      .set('Authorization', `Bearer ${restoredToken}`)
+      .expect(403);
+
+    // Desactivar debe revocar la sesión vigente.
     await request(app)
       .patch(`/admin/collaborators/${collaboratorId}/deactivate`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
+
+    assert.equal(await readSyntheticTokenVersion(), initialVersion + 3);
+
+    await request(app)
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${restoredToken}`)
+      .expect(401);
+
+    await request(app)
+      .post('/auth/login')
+      .send({ employeeId: syntheticEmployee, password })
+      .expect(401);
+
+    // Reactivar no debe recuperar los tokens anteriores.
     await request(app)
       .patch(`/admin/collaborators/${collaboratorId}/reactivate`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
+
+    assert.equal(await readSyntheticTokenVersion(), initialVersion + 4);
+
+    for (const staleToken of [originalToken, technicalToken, restoredToken]) {
+      await request(app)
+        .get('/auth/me')
+        .set('Authorization', `Bearer ${staleToken}`)
+        .expect(401);
+    }
+
+    const reactivatedLogin = await request(app)
+      .post('/auth/login')
+      .send({ employeeId: syntheticEmployee, password })
+      .expect(200);
+
+    assert.equal(reactivatedLogin.body.user.role, 'colaborador');
+
+    console.log('Revocacion de sesiones y permisos: OK');
 
     const news = await request(app)
       .post('/news')
@@ -276,6 +434,9 @@ test(
       'updatedAt',
     ]);
 
+    // Las pruebas de privacidad tienen su propio contador.
+    app = createApp(appDependencies);
+
     const otherLogin = await request(app)
       .post('/auth/login')
       .send({ employeeId: 'TI004', password })
@@ -374,6 +535,157 @@ test(
       .get('/auth/me')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(401);
+
+    // Concurrencia administrativa: exclusivamente falcon_test.
+    const databaseCheck = await pool.query<{ name: string }>(
+      'SELECT current_database() AS name',
+    );
+    assert.equal(databaseCheck.rows[0]?.name, 'falcon_test');
+
+    const readActiveAdmins = async () => {
+      const result = await pool.query<{
+        collaboratorId: number;
+        employeeNumber: string;
+      }>(`
+        SELECT c.id::int AS "collaboratorId",
+               c.numero_empleado AS "employeeNumber"
+        FROM colaboradores c
+        JOIN usuarios u ON u.colaborador_id = c.id
+        JOIN usuario_roles ur ON ur.usuario_id = u.id
+        JOIN roles r ON r.id = ur.rol_id
+        WHERE c.activo = TRUE
+          AND u.activo = TRUE
+          AND ur.es_principal = TRUE
+          AND r.codigo = 'administrador'
+        ORDER BY c.numero_empleado
+      `);
+      return result.rows;
+    };
+
+    const initialAdmins = await readActiveAdmins();
+
+    assert.deepEqual(
+      initialAdmins.map((item) => item.employeeNumber),
+      ['TI001', 'TI007', 'TI013', 'TI019'],
+    );
+
+    const adminIds = initialAdmins.map(
+      (item) => item.collaboratorId,
+    );
+
+    const firstAdmin = initialAdmins[0]!;
+    const secondAdmin = initialAdmins[1]!;
+
+    const temporaryInactiveIds = [
+      initialAdmins[2]!.collaboratorId,
+      initialAdmins[3]!.collaboratorId,
+    ];
+
+    try {
+      // Preparar exactamente dos administradores activos.
+      await pool.query(
+        `UPDATE usuarios
+         SET activo = FALSE,
+             token_version = token_version + 1
+         WHERE colaborador_id = ANY($1::bigint[])`,
+        [temporaryInactiveIds],
+      );
+
+      assert.equal((await readActiveAdmins()).length, 2);
+
+      app = createApp(appDependencies);
+
+      const firstLogin = await request(app)
+        .post('/auth/login')
+        .send({ employeeId: firstAdmin.employeeNumber, password })
+        .expect(200);
+
+      const secondLogin = await request(app)
+        .post('/auth/login')
+        .send({ employeeId: secondAdmin.employeeNumber, password })
+        .expect(200);
+
+      const firstToken = String(firstLogin.body.token);
+      const secondToken = String(secondLogin.body.token);
+
+      // Dos administradores intentan desactivarse mutuamente.
+      const results = await Promise.all([
+        request(app)
+          .patch(`/admin/collaborators/${secondAdmin.collaboratorId}/deactivate`)
+          .set('Authorization', `Bearer ${firstToken}`)
+          .timeout({ deadline: 10000 }),
+
+        request(app)
+          .patch(`/admin/collaborators/${firstAdmin.collaboratorId}/deactivate`)
+          .set('Authorization', `Bearer ${secondToken}`)
+          .timeout({ deadline: 10000 }),
+      ]);
+
+      const statuses = results.map((result) => result.status);
+
+      console.log(
+        'Desactivaciones concurrentes: HTTP',
+        statuses.join(' / '),
+      );
+
+      assert.equal(
+        statuses.filter((status) => status === 200).length,
+        1,
+      );
+
+      assert.equal(
+        statuses.filter((status) =>
+          [401, 403, 409].includes(status),
+        ).length,
+        1,
+      );
+
+      const remainingAdmins = await readActiveAdmins();
+
+      assert.equal(remainingAdmins.length, 1);
+
+      console.log('Administradores activos restantes: 1');
+      console.log('Proteccion concurrente del ultimo administrador: OK');
+    } finally {
+      // Restaurar las cuentas sin recuperar tokens revocados.
+      const cleanupClient = await pool.connect();
+
+      try {
+        await cleanupClient.query('BEGIN');
+
+        await cleanupClient.query(
+          'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+        );
+
+        await cleanupClient.query(
+          `UPDATE colaboradores
+           SET activo = TRUE,
+               actualizado_en = NOW()
+           WHERE id = ANY($1::bigint[])`,
+          [adminIds],
+        );
+
+        await cleanupClient.query(
+          `UPDATE usuarios
+           SET activo = TRUE,
+               token_version = token_version + 1,
+               actualizado_en = NOW()
+           WHERE colaborador_id = ANY($1::bigint[])`,
+          [adminIds],
+        );
+
+        await cleanupClient.query('COMMIT');
+      } catch (error) {
+        await cleanupClient.query('ROLLBACK');
+        throw error;
+      } finally {
+        cleanupClient.release();
+      }
+
+      assert.equal((await readActiveAdmins()).length, 4);
+
+      console.log('Cuatro administradores de prueba restaurados: OK');
+    }
   } finally {
     await pool.end();
   }

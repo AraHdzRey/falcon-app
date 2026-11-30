@@ -293,6 +293,10 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
   async createCollaborator(input: CollaboratorInput, actor: SessionUser) {
     try {
       return await withTransaction(pool, async (client) => {
+        await client.query(
+          'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+        );
+
         const role = await client.query<{ id: number }>(
           'SELECT id::int FROM roles WHERE codigo = $1',
           [input.role],
@@ -343,21 +347,39 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
   async updateCollaborator(id, input: CollaboratorUpdate, actor) {
     try {
       return await withTransaction(pool, async (client) => {
+        await client.query(
+          'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+        );
+
         const current = await findCollaborator(client, id);
         if (!current) return { status: 'not_found' } as const;
+
         const role = await client.query<{ id: number }>(
           'SELECT id::int FROM roles WHERE codigo = $1',
           [input.role],
         );
         if (!role.rows[0]) return { status: 'conflict' } as const;
-        if (current.role === 'administrador' && input.role !== 'administrador') {
-          await client.query(
-            'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
-          );
+
+        const user = await client.query<{ id: number }>(
+          'SELECT id::int FROM usuarios WHERE colaborador_id = $1',
+          [id],
+        );
+        if (!user.rows[0]) return { status: 'not_found' } as const;
+
+        const roleChanged = current.role !== input.role;
+
+        if (
+          roleChanged &&
+          current.active &&
+          current.userActive &&
+          current.role === 'administrador' &&
+          input.role !== 'administrador'
+        ) {
           if (await countActiveAdministrators(client) <= 1) {
             return { status: 'last_admin' } as const;
           }
         }
+
         await client.query(
           `UPDATE colaboradores
            SET nombre = $2, correo = $3, puesto = $4, area = $5,
@@ -365,28 +387,38 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
            WHERE id = $1`,
           [id, input.name, input.email, input.position, input.area],
         );
-        const user = await client.query<{ id: number }>(
-          'SELECT id::int FROM usuarios WHERE colaborador_id = $1',
-          [id],
-        );
-        if (!user.rows[0]) return { status: 'not_found' } as const;
-        await client.query('DELETE FROM usuario_roles WHERE usuario_id = $1', [
-          user.rows[0].id,
-        ]);
-        await client.query(
-          `INSERT INTO usuario_roles (usuario_id, rol_id, es_principal)
-           VALUES ($1, $2, TRUE)`,
-          [user.rows[0].id, role.rows[0].id],
-        );
+
+        if (roleChanged) {
+          await client.query(
+            'DELETE FROM usuario_roles WHERE usuario_id = $1',
+            [user.rows[0].id],
+          );
+
+          await client.query(
+            `INSERT INTO usuario_roles (usuario_id, rol_id, es_principal)
+             VALUES ($1, $2, TRUE)`,
+            [user.rows[0].id, role.rows[0].id],
+          );
+
+          await client.query(
+            `UPDATE usuarios
+             SET token_version = token_version + 1,
+                 actualizado_en = NOW()
+             WHERE id = $1`,
+            [user.rows[0].id],
+          );
+        }
+
         await appendAudit(client, {
-          event: current.role === input.role
-            ? 'COLLABORATOR_UPDATED'
-            : 'ROLE_CHANGED',
+          event: roleChanged
+            ? 'ROLE_CHANGED'
+            : 'COLLABORATOR_UPDATED',
           actorUserId: actor.userId,
           entity: 'collaborator',
           entityId: String(id),
           details: { fromRole: current.role, toRole: input.role },
         });
+
         return {
           status: 'ok',
           value: (await findCollaborator(client, id))!,
@@ -400,13 +432,18 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
 
   async deactivateCollaborator(id, actor) {
     return withTransaction(pool, async (client) => {
+      await client.query(
+        'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+      );
+
       const current = await findCollaborator(client, id);
       if (!current) return { status: 'not_found' } as const;
       if (current.id === actor.collaboratorId) return { status: 'self_action' } as const;
-      if (current.role === 'administrador') {
-        await client.query(
-          'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
-        );
+      if (
+        current.active &&
+        current.userActive &&
+        current.role === 'administrador'
+      ) {
         if (await countActiveAdministrators(client) <= 1) {
           return { status: 'last_admin' } as const;
         }
@@ -438,6 +475,10 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
 
   async reactivateCollaborator(id, actor) {
     return withTransaction(pool, async (client) => {
+      await client.query(
+        'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+      );
+
       const current = await findCollaborator(client, id);
       if (!current) return { status: 'not_found' } as const;
       await client.query(
