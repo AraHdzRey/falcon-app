@@ -957,7 +957,7 @@ El script solicita en consola el host externo exacto del panel, la URL externa
 completa mediante entrada oculta, una contraseña sintética y una confirmación.
 Sólo acepta una URL de host PostgreSQL externo de Render coincidente y base
 `falcon_render_demo`; rechaza bases con tablas existentes. Verifica certificado
-y hostname mediante TLS, identidad y cifrado antes de escribir, aplica 001–004
+y hostname mediante TLS, identidad y cifrado antes de escribir, aplica 001–005
 y el seed en una transacción y comprueba los conteos. Si falla, deténgase y revise
 el destino: no publique la URL ni los secretos. Este procedimiento no se ha
 probado aún contra Render real. El seed Docker incluido rechaza Render. No copie

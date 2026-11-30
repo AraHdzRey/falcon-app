@@ -176,7 +176,7 @@ anónima en `detalles`.
 
 ## Migraciones
 
-Las migraciones presentes son `001_auth.sql`, `002_offline_sync.sql`, `003_complaints_audit.sql` y `004_falcon_te_escucha.sql`. No edites migraciones aplicadas. Antes de crear otra, verifica el siguiente número disponible en la rama actual e integra y renumera únicamente migraciones aún no aplicadas. Consulta el [manual técnico](../MANUAL_TECNICO_FALCON.md).
+Las migraciones presentes son `001_auth.sql`, `002_offline_sync.sql`, `003_complaints_audit.sql`, `004_falcon_te_escucha.sql` y `005_complaint_categories.sql`. No edites migraciones aplicadas. Antes de crear otra, verifica el siguiente número disponible en la rama actual e integra y renumera únicamente migraciones aún no aplicadas. Consulta el [manual técnico](../MANUAL_TECNICO_FALCON.md).
 
 ## Seeds
 

@@ -13,7 +13,7 @@ Presentación: Expo 57 / React Native — Android, iOS y Web
                     ↓ HTTP + JWT Bearer
 Negocio: Express + TypeScript — autenticación, roles, módulos y auditoría
                     ↓ repositorios PostgreSQL
-Datos: PostgreSQL 18 — esquema canónico y migraciones 001–004
+Datos: PostgreSQL 18 — esquema canónico y migraciones 001–005
 ```
 
 El teléfono no se conecta directamente a PostgreSQL. Docker ofrece API y base aislada o API conectada a PostgreSQL local. Render está preparado; su estado remoto no está verificado; su base demo sería independiente y sintética.
@@ -28,7 +28,7 @@ En Windows instale Git, Node 24/npm 11, PostgreSQL 18 o Docker Desktop y Expo Go
 
 La API está en `backend/src`, con Swagger `/docs`, OpenAPI `/openapi.json`, salud `/health` y `/health/db`. Se ejecuta con `npm run dev` o `npm run build` seguido de `npm start`. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` de al menos 64 caracteres, `HOST`, `PORT` y `CORS_ORIGINS`; `DATABASE_URL` es alternativa. El cliente usa `EXPO_PUBLIC_API_URL`, sin credenciales de BD; actualmente sólo acepta `http://<IPv4>:<puerto>`, por lo que una futura URL HTTPS Render requiere adaptación y pruebas.
 
-`001_auth.sql` crea identidad y roles; `002_offline_sync.sql`, Noticias y sincronización; `003_complaints_audit.sql`, quejas y auditoría; `004_falcon_te_escucha.sql` amplía el buzón sin borrar ni reasignar históricos. No edite migraciones aplicadas. Ejecute `npm run db:migrate` únicamente en la base autorizada. El seed normal puede sobrescribir datos: úselo sólo en un entorno desechable con autorización.
+`001_auth.sql` crea identidad y roles; `002_offline_sync.sql`, Noticias y sincronización; `003_complaints_audit.sql`, quejas y auditoría; `004_falcon_te_escucha.sql` amplía el buzón sin borrar ni reasignar históricos; `005_complaint_categories.sql` agrega las categorías nuevas. No edite migraciones aplicadas. Ejecute `npm run db:migrate` únicamente en la base autorizada. El seed normal puede sobrescribir datos: úselo sólo en un entorno desechable con autorización.
 
 JWT Bearer se verifica junto con cuenta, sesión y rol vigente. Colaboradores consultan directorio, Noticias y sus reportes identificados; `editor_noticias` gestiona Noticias; `administrador` accede al dashboard agregado y bandeja/PDF. Ser TI no concede automáticamente ese rol. La API audita operaciones. La distribución empresarial de acceso al buzón y escalamiento aún requiere aprobación.
 
@@ -105,3 +105,9 @@ La primera apertura de cada base SQLite por cuenta elimina sólo el directorio c
 El frontend traduce `RECEIVED` a «Caso abierto», `UNDER_REVIEW` y `RESOLVED` a «En revisión», y `CLOSED` a «Cerrado». El detalle administrativo identifica `RESOLVED` como atendido, pendiente de cierre formal. No cambian los códigos, las transiciones, PostgreSQL ni los permisos. Para evitar ambigüedad, el selector administrativo conserva las cuatro opciones internas con descripciones diferentes.
 
 El filtro agrupado realiza dos solicitudes usando los valores internos admitidos, combina los totales y muestra los 50 casos más recientes; el dashboard suma `inProgress + resolved` sin alterar el contrato ni la suma total. Como las solicitudes no comparten una transacción, los cambios concurrentes pueden afectar la instantánea; ante duplicados se pide actualizar. La exportación del grupo solicita dos PDF por separado, manteniendo Bearer y sin poner tokens en las URL. La prueba física de descarga doble queda pendiente.
+
+## Categorías de reportes — Fase 12
+
+`005_complaint_categories.sql` inserta cinco códigos nuevos sin modificar los anteriores ni reasignar reportes. El frontend sólo presenta categorías nuevas activas confirmadas por `GET /complaint-categories`; los históricos siguen mostrando su nombre original. La API conserva los códigos antiguos para clientes anteriores. Antes de distribuir el frontend, aplicar la migración mediante el procedimiento autorizado de cada entorno y verificar el catálogo. No se alteran roles ni se ejecuta seed automáticamente.
+
+El inicializador Render enumera explícitamente 001–005 en orden y verifica el número registrado. La prueba automatizada utiliza llamadas simuladas, sin conexión ni ejecución SQL; la inicialización en Render real sigue pendiente. Su ejecución explícita para una base demo vacía también inserta datos sintéticos. El arranque de la API no ejecuta migraciones ni seed. No se ha modificado el servicio remoto.

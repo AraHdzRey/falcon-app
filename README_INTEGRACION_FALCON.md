@@ -31,7 +31,7 @@ Presentación: React Native / Expo SDK 57
        ↓ HTTP + JWT Bearer
 Negocio:     API única Express + TypeScript; reglas, roles y auditoría
        ↓ repositorios / consultas parametrizadas
-Datos:       PostgreSQL; migraciones 001–004 y esquema canónico
+Datos:       PostgreSQL; migraciones 001–005 y esquema canónico
 ```
 
 El dispositivo no se conecta directamente a PostgreSQL. Para el entorno local,
@@ -235,3 +235,7 @@ La aplicación actualizada elimina la tabla SQLite de directorio heredada al abr
 La interfaz muestra tres grupos sin cambiar los códigos internos: `RECEIVED` → «Caso abierto»; `UNDER_REVIEW` y `RESOLVED` → «En revisión»; `CLOSED` → «Cerrado». Para `RESOLVED`, el detalle administrativo aclara «Atendido, pendiente de cierre formal». Los cuatro estados siguen disponibles en la actualización administrativa y sus transiciones no se modifican.
 
 El filtro «En revisión» consulta ambos códigos por separado y combina la primera página, los totales y el resumen. El dashboard suma ambos conteos para ese grupo y conserva los cuatro datos recibidos. Con ese filtro, la exportación genera dos PDF separados, uno por código interno, para no alterar el contrato de la API. Las dos consultas no constituyen una instantánea común si los casos cambian simultáneamente; ante duplicados se solicita actualizar. Prueba física de la descarga doble pendiente.
+
+## Fase 12: categorías de reportes
+
+La migración 005 agrega Comedor, Responsabilidad social, Servicios internos, Liderazgo y trato y Condiciones laborales. Conserva las categorías previas y sus referencias históricas. Los reportes nuevos en el frontend actualizado sólo ofrecen categorías nuevas confirmadas por la API; si el catálogo está incompleto, se informa al usuario. La API sigue aceptando los códigos anteriores para clientes existentes. Aplicar 005 antes de distribuir el frontend actualizado; no se reclasifican reportes. La selección y los PDF en dispositivos físicos siguen pendientes de validación.

@@ -4,6 +4,21 @@ import { Client } from 'pg';
 import { hashPassword } from '../services/password.service';
 import { insertSyntheticDemo } from '../database/demo-fixtures';
 
+export const RENDER_DEMO_MIGRATIONS = [
+  '001_auth.sql', '002_offline_sync.sql', '003_complaints_audit.sql',
+  '004_falcon_te_escucha.sql', '005_complaint_categories.sql',
+] as const;
+
+export async function applyRenderDemoMigrations(
+  readMigration: (file: string) => Promise<string>,
+  execute: (sql: string, parameters?: string[]) => Promise<unknown>,
+): Promise<void> {
+  for (const file of RENDER_DEMO_MIGRATIONS) {
+    await execute(await readMigration(file));
+    await execute('INSERT INTO schema_migrations(nombre) VALUES ($1)', [file]);
+  }
+}
+
 export function parseRenderDemoTarget(raw: string, expectedHost: string) {
   let url: URL;
   try { url = new URL(raw); } catch { throw new Error('URL de PostgreSQL inválida'); }
@@ -33,16 +48,16 @@ async function main() {
     if (tables.rows[0]?.count !== '0') throw new Error('La base no está vacía');
     await client.query('BEGIN');
     await client.query('CREATE TABLE schema_migrations (nombre TEXT PRIMARY KEY, aplicado_en TIMESTAMPTZ NOT NULL DEFAULT NOW())');
-    for (const file of ['001_auth.sql', '002_offline_sync.sql', '003_complaints_audit.sql', '004_falcon_te_escucha.sql']) {
-      await client.query(await readFile(path.resolve(__dirname, '../../migrations', file), 'utf8'));
-      await client.query('INSERT INTO schema_migrations(nombre) VALUES ($1)', [file]);
-    }
+    await applyRenderDemoMigrations(
+      (file) => readFile(path.resolve(__dirname, '../../migrations', file), 'utf8'),
+      (sql, parameters) => client.query(sql, parameters),
+    );
     await insertSyntheticDemo(client, hash);
     const verify = await client.query<{ migrations: string; users: string; news: string; complaints: string }>(`SELECT
       (SELECT count(*)::text FROM schema_migrations) AS migrations,
       (SELECT count(*)::text FROM usuarios) AS users, (SELECT count(*)::text FROM noticias) AS news,
       (SELECT count(*)::text FROM quejas) AS complaints`);
-    if (JSON.stringify(verify.rows[0]) !== JSON.stringify({ migrations: '4', users: '1', news: '1', complaints: '1' })) throw new Error('Verificación de datos falló');
+    if (JSON.stringify(verify.rows[0]) !== JSON.stringify({ migrations: String(RENDER_DEMO_MIGRATIONS.length), users: '1', news: '1', complaints: '1' })) throw new Error('Verificación de datos falló');
     await client.query('COMMIT');
     console.log('Inicialización demo: migraciones y datos sintéticos verificados');
   } catch (error) { await client.query('ROLLBACK'); throw error; }
