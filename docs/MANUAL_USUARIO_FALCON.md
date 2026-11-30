@@ -45,3 +45,7 @@ La atención, clasificación, escalamiento y protección de colaboradores requie
 ## Estados de los reportes
 
 El buzón muestra «Caso abierto», «En revisión» y «Cerrado». Un caso atendido puede seguir «En revisión» mientras está pendiente su cierre formal. La administración puede distinguirlo en el detalle. El filtro «En revisión» reúne tanto los casos en análisis como los atendidos pendientes de cierre. Al exportarlo, se generan dos PDF separados; revisa ambos documentos.
+
+## Mis casos y seguimiento
+
+En FALCÓN te escucha, abre **Mis casos** para consultar tus reportes y su respuesta visible. Si hay más de 50, utiliza Anterior y Siguiente. Al recuperar la conexión se actualiza la lista; también puedes pulsar Recargar. El seguimiento por folio solo muestra tus propios reportes.

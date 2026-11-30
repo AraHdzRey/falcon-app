@@ -239,3 +239,7 @@ El filtro «En revisión» consulta ambos códigos por separado y combina la pri
 ## Fase 12: categorías de reportes
 
 La migración 005 agrega Comedor, Responsabilidad social, Servicios internos, Liderazgo y trato y Condiciones laborales. Conserva las categorías previas y sus referencias históricas. Los reportes nuevos en el frontend actualizado sólo ofrecen categorías nuevas confirmadas por la API; si el catálogo está incompleto, se informa al usuario. La API sigue aceptando los códigos anteriores para clientes existentes. Aplicar 005 antes de distribuir el frontend actualizado; no se reclasifican reportes. La selección y los PDF en dispositivos físicos siguen pendientes de validación.
+
+## Seguimiento de reportes
+
+Los folios conservan el formato existente. Ante una colisión de su restricción única, el servidor vuelve a intentar la transacción hasta tres veces; otros errores no se convierten en colisiones. Mis casos se consulta por páginas de hasta 50 y se actualiza al recuperar conexión. La respuesta de seguimiento es visible al remitente; no representa un historial de actuaciones.

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createSingleFlight } from '../features/complaints/single-flight';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { complaintNavigation, type ComplaintTab } from '../features/complaints/navigation';
 import {
   ActivityIndicator,
@@ -181,6 +182,9 @@ export default function FalconTeEscuchaScreen({
   // Estado de "Mis casos" y Seguimiento por folio
   const [myCases, setMyCases] = useState<ComplaintRecord[]>([]);
   const [myCasesTotal, setMyCasesTotal] = useState(0);
+  const [myCasesPage, setMyCasesPage] = useState(1);
+  const myRequests = useRef(createSingleFlight<number, Awaited<ReturnType<typeof fetchMyComplaints>>>());
+  const myGeneration = useRef(0);
   const [loadingMyCases, setLoadingMyCases] = useState(true);
   const [myCasesError, setMyCasesError] = useState<string | null>(null);
 
@@ -238,23 +242,31 @@ export default function FalconTeEscuchaScreen({
     }
   }, [token]);
 
-  const reloadMyCases = useCallback(async () => {
+  const reloadMyCases = useCallback(async (page = 1) => {
+    const generation = ++myGeneration.current;
     setLoadingMyCases(true);
     setMyCasesError(null);
+    const promise = myRequests.current.run(page, () => fetchMyComplaints(token, page, 50));
     try {
-      const response = await fetchMyComplaints(token, 1, 50);
+      const response = await promise;
+      if (generation !== myGeneration.current) return;
       setMyCases(response.items);
       setMyCasesTotal(response.total);
+      setMyCasesPage(page);
     } catch (error) {
-      setMyCasesError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudieron cargar tus casos.',
-      );
+      if (generation !== myGeneration.current) return;
+      setMyCasesError(error instanceof Error ? error.message : 'No se pudieron cargar tus casos.');
     } finally {
-      setLoadingMyCases(false);
+      if (generation === myGeneration.current) setLoadingMyCases(false);
     }
   }, [token]);
+
+  useEffect(() => {
+    let active = true;
+    const requests = myRequests.current;
+    if (isOnline) void Promise.resolve().then(() => { if (active) void reloadMyCases(1); });
+    return () => { active = false; myGeneration.current += 1; requests.clear(); };
+  }, [isOnline, reloadMyCases]);
 
   const reloadAdminCases = useCallback(
     async (filtersToApply: AdminViewFilters) => {
@@ -280,6 +292,7 @@ export default function FalconTeEscuchaScreen({
   );
 
   useEffect(() => {
+    if (!isOnline) return undefined;
     let active = true;
     const bootstrap = async () => {
       try {
@@ -301,34 +314,17 @@ export default function FalconTeEscuchaScreen({
         }
       }
 
-      try {
-        const mine = await fetchMyComplaints(token, 1, 50);
-        if (!active) return;
-        setMyCases(mine.items);
-        setMyCasesTotal(mine.total);
-        setMyCasesError(null);
-      } catch (error) {
-        if (!active) return;
-        setMyCasesError(
-          error instanceof Error
-            ? error.message
-            : 'No se pudieron cargar tus casos.',
-        );
-      } finally {
-        if (active) {
-          setLoadingMyCases(false);
-        }
-      }
+
     };
 
     void bootstrap();
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [isOnline, token]);
 
   useEffect(() => {
-    if (!isAdmin) return undefined;
+    if (!isAdmin || !isOnline) return undefined;
     let active = true;
     const loadTray = async () => {
       try {
@@ -355,7 +351,7 @@ export default function FalconTeEscuchaScreen({
     return () => {
       active = false;
     };
-  }, [adminFilters, isAdmin, token]);
+  }, [adminFilters, isAdmin, isOnline, token]);
 
   const handleApplyFilter = (nextFilters: AdminViewFilters) => {
     setLoadingAdminCases(true);
@@ -742,7 +738,7 @@ export default function FalconTeEscuchaScreen({
           />
 
           <Text style={styles.fieldLabel}>
-            Nota de seguimiento ({evalFollowUpNote.trim().length}/
+            Respuesta visible para el colaborador ({evalFollowUpNote.trim().length}/
             {COMPLAINT_NOTE_MAX_LENGTH})
           </Text>
           <TextInput
@@ -754,7 +750,7 @@ export default function FalconTeEscuchaScreen({
             maxLength={COMPLAINT_NOTE_MAX_LENGTH}
             multiline
             editable={!savingEvaluation}
-            accessibilityLabel="Nota de seguimiento"
+            accessibilityLabel="Respuesta visible para el colaborador"
           />
 
           {evaluationError && (
@@ -1409,7 +1405,7 @@ export default function FalconTeEscuchaScreen({
                 {trackedCase.followUpNote ? (
                   <View style={styles.noteBox}>
                     <Text style={styles.noteBoxTitle}>
-                      Nota de seguimiento administrativo:
+                      Respuesta visible para el colaborador:
                     </Text>
                     <Text style={styles.noteBoxText}>
                       {trackedCase.followUpNote}
@@ -1438,13 +1434,21 @@ export default function FalconTeEscuchaScreen({
             </Pressable>
           </View>
 
+          {myCasesTotal > 50 && (
+            <View style={styles.headerRow}>
+              <Pressable disabled={loadingMyCases || myCasesPage <= 1} onPress={() => void reloadMyCases(myCasesPage - 1)} accessibilityRole="button"><Text style={styles.refreshOutlineText}>Anterior</Text></Pressable>
+              <Text>Página {myCasesPage} de {Math.ceil(myCasesTotal / 50)}</Text>
+              <Pressable disabled={loadingMyCases || myCasesPage * 50 >= myCasesTotal} onPress={() => void reloadMyCases(myCasesPage + 1)} accessibilityRole="button"><Text style={styles.refreshOutlineText}>Siguiente</Text></Pressable>
+            </View>
+          )}
+
           {myCasesError && (
             <View style={styles.errorBanner}>
               <Text style={styles.errorBannerText}>{myCasesError}</Text>
             </View>
           )}
 
-          {loadingMyCases ? (
+          {loadingMyCases && isOnline ? (
             <View style={styles.card}>
               <ActivityIndicator size="small" color={COLORS.primary} />
               <Text style={styles.emptyText}>Cargando tus reportes...</Text>
@@ -1477,11 +1481,12 @@ export default function FalconTeEscuchaScreen({
 
                 <Text style={styles.caseSubject}>{item.subject}</Text>
                 <Text style={styles.caseDescription}>{item.description}</Text>
+                <Text style={styles.caseDate}>Última actualización: {formatNewsDate(item.updatedAt, true)}</Text>
 
                 {item.followUpNote ? (
                   <View style={styles.noteBox}>
                     <Text style={styles.noteBoxTitle}>
-                      Seguimiento de Administración:
+                      Respuesta visible para el colaborador:
                     </Text>
                     <Text style={styles.noteBoxText}>{item.followUpNote}</Text>
                   </View>

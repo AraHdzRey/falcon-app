@@ -1286,6 +1286,7 @@ test('administración de quejas es exclusiva de administrador, soporta filtros/s
       followUpNote: 'Atendido de forma prioritaria por Administración.',
     });
   assert.equal(updated.status, 200);
+  assert.equal(updated.body.complaint.folio, complaintView.folio);
   assert.equal(updated.body.complaint.status.code, 'RESOLVED');
   assert.equal(updated.body.complaint.severity, 'CRITICA');
   assert.equal(updated.body.complaint.reportedSeverity, 'ALTA');

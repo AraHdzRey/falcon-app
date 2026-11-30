@@ -111,3 +111,7 @@ El filtro agrupado realiza dos solicitudes usando los valores internos admitidos
 `005_complaint_categories.sql` inserta cinco códigos nuevos sin modificar los anteriores ni reasignar reportes. El frontend sólo presenta categorías nuevas activas confirmadas por `GET /complaint-categories`; los históricos siguen mostrando su nombre original. La API conserva los códigos antiguos para clientes anteriores. Antes de distribuir el frontend, aplicar la migración mediante el procedimiento autorizado de cada entorno y verificar el catálogo. No se alteran roles ni se ejecuta seed automáticamente.
 
 El inicializador Render enumera explícitamente 001–005 en orden y verifica el número registrado. La prueba automatizada utiliza llamadas simuladas, sin conexión ni ejecución SQL; la inicialización en Render real sigue pendiente. Su ejecución explícita para una base demo vacía también inserta datos sintéticos. El arranque de la API no ejecuta migraciones ni seed. No se ha modificado el servicio remoto.
+
+## Folios y seguimiento
+
+La creación reintenta hasta tres transacciones únicamente ante `23505` de `quejas_folio_key`. El folio no se modifica al actualizar un caso. El cliente solicita páginas de 50 y refresca sus casos al recuperar conexión, sin agregar contenido confidencial a SQLite. La paginación por desplazamiento no constituye una instantánea frente a inserciones concurrentes.

@@ -1,3 +1,4 @@
+import { isFolioCollision, retryFolioCollision } from './folio-retry';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { FalconRole, SessionUser } from '../types/auth';
@@ -669,7 +670,7 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
 
   async createComplaint(input: CreateComplaintInput, actor: SessionUser) {
     try {
-      return await withTransaction(pool, async (client) => {
+      return await retryFolioCollision(() => withTransaction(pool, async (client) => {
         const category = await client.query<{ id: number }>(
           'SELECT id::int FROM categorias_queja WHERE codigo = $1 AND activo = TRUE',
           [input.categoryCode],
@@ -724,9 +725,9 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
             createdAt: inserted.rows[0]!.createdAt,
           },
         } as const;
-      });
+      }));
     } catch (error) {
-      if (isUniqueViolation(error)) return { status: 'conflict' };
+      if (isFolioCollision(error)) return { status: 'conflict' };
       throw error;
     }
   },

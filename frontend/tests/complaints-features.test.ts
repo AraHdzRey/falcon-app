@@ -28,6 +28,23 @@ test('históricos sin clasificación mantienen etiqueta y distintivo neutro', ()
   assert.equal(getComplaintTypeLabel('QUEJA'), 'Queja');
 });
 
+test('mis casos solicita páginas de 50 sin duplicar los identificadores', async () => {
+  const ids = Array.from({ length: 51 }, (_, index) => `synthetic-${index}`);
+  await withMockedFetch((async (input) => {
+    const url = new URL(String(input));
+    const page = Number(url.searchParams.get('page'));
+    assert.equal(url.searchParams.get('pageSize'), '50');
+    return Response.json({ items: ids.slice((page - 1) * 50, page * 50).map((id) => ({ ...sampleComplaintRecord, id })), total: ids.length });
+  }) as typeof fetch, async () => {
+    const first = await fetchMyComplaints('token-colaborador', 1, 50);
+    const second = await fetchMyComplaints('token-colaborador', 2, 50);
+    assert.equal(first.total, 51);
+    assert.equal(first.items.length, 50);
+    assert.equal(second.items.length, 1);
+    assert.equal(new Set([...first.items, ...second.items].map((item) => item.id)).size, 51);
+  });
+});
+
 test('bandeja, detalle, seguimiento y filtro aceptan datos históricos sin relajar creación', async () => {
   const history = { ...sampleComplaintRecord, anonymous: true, submitter: null,
     type: null, severity: null, reportedSeverity: null };
