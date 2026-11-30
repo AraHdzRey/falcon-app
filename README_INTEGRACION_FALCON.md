@@ -208,3 +208,11 @@ confiables en herramientas de construcción mientras persista el aviso.
 El cliente móvil actual valida `EXPO_PUBLIC_API_URL` como `http://<IPv4>:<puerto>`;
 una futura URL HTTPS de Render requiere adaptar y probar ese contrato antes de
 declarar conectividad móvil con Render.
+
+Consulta npm de esta revisión, sin instalar cambios: `expo@57.0.34` declara
+`@expo/fingerprint ^0.20.17`, cuya versión 0.20.17 aún declara `minimatch
+^10.2.6`; por tanto, ese parche de Expo por sí solo no demuestra resolver el
+aviso. `@typescript-eslint/typescript-estree@8.74.0` declara `minimatch
+^11.0.1`, opción a evaluar dentro de los rangos del proyecto con pruebas
+completas. Ninguna actualización se aplicó ni se afirma que todas las cadenas
+dejen de estar afectadas.
