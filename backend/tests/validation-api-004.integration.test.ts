@@ -65,6 +65,29 @@ test('validación real aislada de API, identidad y PDF',
       const b = await login('SYN2');
       const admin = await login('SYN3');
       const header = (token: string) => ({ Authorization: `Bearer ${token}` });
+      process.env.FALCON_CORPORATE_EMAIL_DOMAINS = 'example.test';
+      await write("UPDATE colaboradores SET correo='corporate@example.test' WHERE id=2");
+      await write("UPDATE colaboradores SET correo='personal@private.test' WHERE id=4");
+      const publicDirectory = await request(app).get('/directory').set(header(a)).expect(200);
+      assert.equal(publicDirectory.body.items.length, 4);
+      assert.equal(publicDirectory.body.items.find((person: { id: number }) => person.id === 2).email, 'corporate@example.test');
+      assert.equal(publicDirectory.body.items.find((person: { id: number }) => person.id === 4).email, null);
+      assert.equal((await request(app).get('/directory?search=personal@private.test').set(header(a))).body.items.length, 0);
+      for (const person of publicDirectory.body.items) {
+        assert.deepEqual(Object.keys(person).sort(), ['area', 'email', 'id', 'name', 'position']);
+      }
+      assert.equal((await request(app).get('/directory?search=SYN2').set(header(a))).body.items.length, 0);
+      const syncDirectory = await request(app).get('/sync/changes?sinceVersion=0').set(header(b)).expect(200);
+      assert.deepEqual(syncDirectory.body.directory, publicDirectory.body.items);
+      const adminDirectory = await request(app).get('/admin/collaborators').set(header(admin)).expect(200);
+      assert.ok(adminDirectory.body.items.some((person: { employeeNumber: string }) => person.employeeNumber === 'SYN2'));
+      await write('UPDATE usuarios SET activo=FALSE WHERE id=2');
+      const afterDeactivation = await request(app).get('/directory').set(header(a)).expect(200);
+      assert.equal(afterDeactivation.body.items.some((person: { id: number }) => person.id === 2), false);
+      const afterSync = await request(app).get('/sync/changes?sinceVersion=0').set(header(a)).expect(200);
+      assert.equal(afterSync.body.directory.some((person: { id: number }) => person.id === 2), false);
+      await write('UPDATE usuarios SET activo=TRUE WHERE id=2');
+      console.log('DIRECTORY_PRIVACY: public fields, admin access, search, deactivation and sync PASS');
       const created = await request(app).post('/complaints').set(header(a)).send({
         type: 'QUEJA', categoryCode: 'PROCESOS', severity: 'ALTA', subject: 'Sintético',
         description: 'Prueba', remitenteUsuarioId: 2, userId: 2,

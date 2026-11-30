@@ -14,6 +14,16 @@ const pageParameters = [
   { in: 'query', name: 'pageSize', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
 ];
 
+const publicDirectoryEntry = {
+  type: 'object', additionalProperties: false,
+  required: ['id', 'name', 'email', 'position', 'area'],
+  properties: {
+    id: { type: 'integer' }, name: { type: 'string' },
+    email: { type: ['string', 'null'] }, position: { type: ['string', 'null'] },
+    area: { type: ['string', 'null'] },
+  },
+};
+
 const count = { type: 'integer', minimum: 0 };
 const dashboardSummary = {
   type: 'object', required: ['news', 'complaints', 'directory'], properties: {
@@ -151,7 +161,7 @@ export const openApiDocument = {
     '/auth/me': { get: { tags: ['Authentication'], summary: 'Identidad y sesión', security: bearer, responses: { '200': { description: 'Identidad autenticada' }, '401': errorResponse } } },
     '/auth/logout': { post: { tags: ['Authentication'], summary: 'Revoca tokens mediante token_version', security: bearer, responses: { '200': { description: 'Sesión revocada' }, '401': errorResponse } } },
     '/admin/ping': { get: { tags: ['Administration'], summary: 'Comprueba autorización administrativa', security: bearer, responses: { '200': { description: 'Administrador autorizado' }, '403': errorResponse } } },
-    '/directory': { get: { tags: ['Directory'], summary: 'Lista colaboradores activos', security: bearer, parameters: [{ in: 'query', name: 'search', schema: { type: 'string' } }, { in: 'query', name: 'area', schema: { type: 'string' } }], responses: { '200': { description: 'Directorio público interno' }, '401': errorResponse } } },
+    '/directory': { get: { tags: ['Directory'], summary: 'Directorio de cuentas activas: id, nombre, correo corporativo, puesto y área', security: bearer, parameters: [{ in: 'query', name: 'search', schema: { type: 'string' } }, { in: 'query', name: 'area', schema: { type: 'string' } }], responses: { '200': { description: 'Directorio público interno', content: { 'application/json': { schema: { type: 'object', required: ['status', 'items', 'total'], properties: { status: { type: 'string', const: 'ok' }, items: { type: 'array', items: publicDirectoryEntry }, total: count } } } } }, '401': errorResponse } } },
     '/profile/me': { get: { tags: ['Directory'], summary: 'Perfil funcional del colaborador', security: bearer, responses: { '200': { description: 'Perfil funcional' }, '401': errorResponse } } },
     '/admin/dashboard': { get: { tags: ['Administration'], summary: 'Indicadores agregados para administrador', security: bearer, responses: { '200': { description: 'Conteos agregados sin registros individuales', content: { 'application/json': { schema: { type: 'object', required: ['status', 'summary'], properties: { status: { type: 'string', const: 'ok' }, summary: dashboardSummary } } } } }, '401': errorResponse, '403': errorResponse } } },
     '/admin/collaborators': {
@@ -418,7 +428,7 @@ export const openApiDocument = {
       },
     },
     '/admin/audit': { get: { tags: ['Audit'], summary: 'Bitácora completa para administrador; acceso técnico restringido para auditor', security: bearer, parameters: pageParameters, responses: { '200': { description: 'Eventos sin secretos' }, '403': errorResponse } } },
-    '/sync/changes': { get: { tags: ['Synchronization'], summary: 'Obtiene cambios desde versión central', security: bearer, parameters: [{ in: 'query', name: 'sinceVersion', schema: { type: 'integer', minimum: 0, default: 0 } }], responses: { '200': { description: 'Perfil, directorio, noticias activas y removedNewsIds retiradas desde sinceVersion' }, '401': errorResponse } } },
+    '/sync/changes': { get: { tags: ['Synchronization'], summary: 'Obtiene cambios desde versión central', security: bearer, parameters: [{ in: 'query', name: 'sinceVersion', schema: { type: 'integer', minimum: 0, default: 0 } }], responses: { '200': { description: 'Perfil propio, directorio público sin números de empleado ni roles ajenos, noticias activas y removedNewsIds retiradas desde sinceVersion' }, '401': errorResponse } } },
     '/sync/operations': { post: { tags: ['Synchronization'], summary: 'Aplica outbox idempotente de noticias', security: bearer, responses: { '200': { description: 'Resultados applied, duplicate o conflict' }, '403': errorResponse } } },
   },
 } as const;

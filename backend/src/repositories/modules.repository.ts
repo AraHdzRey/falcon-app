@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { FalconRole, SessionUser } from '../types/auth';
+import type { DirectoryEntry } from '../types/sync';
 import type {
   AuditView,
   CollaboratorInput,
@@ -276,20 +277,19 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     };
   },
 
-  async listDirectory(filters: DirectoryFilters): Promise<CollaboratorView[]> {
+  async listDirectory(filters: DirectoryFilters): Promise<DirectoryEntry[]> {
     const search = filters.search ? `%${filters.search}%` : null;
     const area = filters.area ? `%${filters.area}%` : null;
-    const result = await pool.query<CollaboratorRow>(
-      `${collaboratorSelect}
+    const result = await pool.query<DirectoryEntry>(
+      `SELECT c.id::int AS id, c.nombre AS name, c.correo AS email,
+              c.puesto AS position, c.area AS area
+       FROM colaboradores c
+       JOIN usuarios u ON u.colaborador_id = c.id AND u.activo = TRUE
        WHERE c.activo = TRUE
-         AND ($1::text IS NULL OR
-              c.nombre ILIKE $1 OR c.numero_empleado ILIKE $1 OR
-              COALESCE(c.correo, '') ILIKE $1 OR
+         AND ($1::text IS NULL OR c.nombre ILIKE $1 OR
               COALESCE(c.puesto, '') ILIKE $1)
          AND ($2::text IS NULL OR c.area ILIKE $2)
-       GROUP BY c.id, u.id
-       ORDER BY c.nombre, c.id
-       LIMIT 200`,
+       ORDER BY c.nombre, c.id LIMIT 200`,
       [search, area],
     );
     return result.rows;

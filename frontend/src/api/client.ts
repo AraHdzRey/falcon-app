@@ -7,7 +7,7 @@ import {
   type CollaboratorForm,
   type CreateCollaboratorForm,
 } from '../features/administration/model';
-import type { DirectoryApiEntry } from '../features/directory/model';
+import { projectDirectory, type DirectoryApiEntry } from '../features/directory/model';
 import {
   normalizeFolioInput,
   validateComplaintForm,
@@ -224,6 +224,7 @@ export const pullSyncChanges = async (
       : [];
   return {
     ...(body as SyncSnapshot),
+    directory: projectDirectory(body.directory),
     removedNewsIds,
   };
 };
@@ -242,7 +243,7 @@ export const listDirectory = async (token: string): Promise<DirectoryApiEntry[]>
         'name' in item && typeof item.name === 'string')) {
     throw new Error('No se pudo cargar el Directorio desde la API.');
   }
-  return body.items as DirectoryApiEntry[];
+  return projectDirectory(body.items);
 };
 
 const isNewsApiItem = (item: unknown): item is NewsApiItem =>

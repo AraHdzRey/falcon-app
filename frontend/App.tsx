@@ -99,6 +99,9 @@ export default function App() {
     const local = await loadLocalDashboard(activeSession.user.id);
     if (sessionRef.current === activeSession) {
       setDashboard(local);
+      const people = adaptDirectory(local.directory);
+      setDirectoryPeople(people);
+      setSelectedPerson((previous) => previous ? people.find((person) => person.id === previous.id) ?? null : null);
     }
   }, []);
 
@@ -422,6 +425,8 @@ export default function App() {
               />
             ) : panel === 'perfil' && selectedPerson ? (
               <PerfilColaboradorScreen colaborador={selectedPerson} onVolver={() => setPanel('directorio')} />
+            ) : panel === 'perfil' ? (
+              <View style={styles.card}><Text style={styles.warning}>El perfil ya no está disponible.</Text></View>
             ) : panel === 'noticias' ? (
               <NoticiasScreen
                 noticias={dashboard.news}

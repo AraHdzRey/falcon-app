@@ -1,4 +1,5 @@
 import type { FalconUser } from '../api/client';
+import { projectDirectory } from '../features/directory/model';
 import type { LocalDashboard, NewsItem, SyncSnapshot } from '../sync/types';
 import { assertSnapshotOwner, databaseNameForUser } from './account-scope';
 
@@ -17,7 +18,7 @@ export const loadLocalDashboard = async (userId: number): Promise<LocalDashboard
 export const applyOnlineSnapshot = async (userId: number, snapshot: SyncSnapshot): Promise<void> => {
   assertSnapshotOwner(userId, snapshot.profile.id);
   const removed = new Set(snapshot.removedNewsIds ?? []);
-  views.set(userId, { profile: snapshot.profile, directory: snapshot.directory, news: snapshot.news.filter((item) => !removed.has(item.id)), pendingCount: 0, conflictCount: 0, lastSync: new Date().toISOString() });
+  views.set(userId, { profile: snapshot.profile, directory: projectDirectory(snapshot.directory), news: snapshot.news.filter((item) => !removed.has(item.id)), pendingCount: 0, conflictCount: 0, lastSync: new Date().toISOString() });
 };
 export const clearWebDashboard = (userId: number): void => { views.delete(userId); };
 export const removeCachedNews = async (userId: number, newsId: string): Promise<void> => {
