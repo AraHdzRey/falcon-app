@@ -1,8 +1,28 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
 import { loadConfig } from '../src/config/env';
-import { parseRenderDemoTarget } from '../src/scripts/render-init';
+import { applyRenderDemoMigrations, parseRenderDemoTarget, RENDER_DEMO_MIGRATIONS } from '../src/scripts/render-init';
+
+test('inicializador ejecuta y registra 001–005 en orden, sin conexión en la prueba', async () => {
+  const expected = ['001_auth.sql', '002_offline_sync.sql', '003_complaints_audit.sql', '004_falcon_te_escucha.sql', '005_complaint_categories.sql'];
+  assert.deepEqual([...RENDER_DEMO_MIGRATIONS], expected);
+  const localMigrations = (await readdir(path.resolve(__dirname, '../migrations'))).filter((file) => /^\d+_.+\.sql$/.test(file)).sort();
+  assert.deepEqual(localMigrations, expected);
+  const actions: string[] = [];
+  await applyRenderDemoMigrations(async (file) => `mock:${file}`, async (sql, parameters) => {
+    actions.push(parameters ? `record:${parameters[0]}` : sql);
+  });
+  assert.deepEqual(actions, expected.flatMap((file) => [`mock:${file}`, `record:${file}`]));
+  const stopped: string[] = [];
+  await assert.rejects(applyRenderDemoMigrations(async (file) => file, async (sql, parameters) => {
+    stopped.push(parameters?.[0] ?? sql);
+    if (sql === '003_complaints_audit.sql') throw new Error('fallo simulado');
+  }), /fallo simulado/);
+  assert.equal(stopped.includes('004_falcon_te_escucha.sql'), false);
+});
 
 test('configuración admite URL de base y conserva variables locales', () => {
   const original = { ...process.env };

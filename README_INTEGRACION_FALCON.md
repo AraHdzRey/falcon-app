@@ -31,7 +31,7 @@ Presentación: React Native / Expo SDK 57
        ↓ HTTP + JWT Bearer
 Negocio:     API única Express + TypeScript; reglas, roles y auditoría
        ↓ repositorios / consultas parametrizadas
-Datos:       PostgreSQL; migraciones 001–004 y esquema canónico
+Datos:       PostgreSQL; migraciones 001–005 y esquema canónico
 ```
 
 El dispositivo no se conecta directamente a PostgreSQL. Para el entorno local,
