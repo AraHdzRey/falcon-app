@@ -173,7 +173,7 @@ export const COMPLAINT_STATUS_OPTIONS: readonly {
 }[] = [
   {
     value: 'RECEIVED',
-    label: 'Recibida',
+    label: 'Caso abierto',
     description: 'Reporte registrado en espera de revisión inicial.',
   },
   {
@@ -183,15 +183,36 @@ export const COMPLAINT_STATUS_OPTIONS: readonly {
   },
   {
     value: 'RESOLVED',
-    label: 'Resuelta',
-    description: 'Atención concluida con resolución registrada.',
+    label: 'En revisión',
+    description: 'Atendido, pendiente de cierre formal.',
   },
   {
     value: 'CLOSED',
-    label: 'Cerrada',
+    label: 'Cerrado',
     description: 'Expediente cerrado definitivamente.',
   },
 ];
+
+/** Filtro de presentación; nunca se envía como código de la API. */
+export type ComplaintStatusGroup = 'RECEIVED' | 'IN_REVIEW' | 'CLOSED';
+export type AdminViewFilters = Omit<AdminComplaintFilters, 'status'> & { status?: ComplaintStatusGroup };
+
+export const COMPLAINT_STATUS_GROUPS: readonly { value: ComplaintStatusGroup; label: string }[] = [
+  { value: 'RECEIVED', label: 'Caso abierto' },
+  { value: 'IN_REVIEW', label: 'En revisión' },
+  { value: 'CLOSED', label: 'Cerrado' },
+];
+
+export const statusCodesForGroup = (group: ComplaintStatusGroup): readonly ComplaintStatusCode[] => {
+  switch (group) {
+    case 'RECEIVED': return ['RECEIVED'];
+    case 'IN_REVIEW': return ['UNDER_REVIEW', 'RESOLVED'];
+    case 'CLOSED': return ['CLOSED'];
+  }
+};
+
+export const getAdministrativeStatusNote = (status: string): string | null =>
+  status === 'RESOLVED' ? 'Atendido, pendiente de cierre formal' : null;
 
 export const DEFAULT_COMPLAINT_CATEGORIES: readonly ComplaintCategory[] = [
   { code: 'AMBIENTE_LABORAL', name: 'Ambiente laboral' },
@@ -277,11 +298,6 @@ export const getStatusBadgePalette = (
 } => {
   switch (statusCode) {
     case 'RESOLVED':
-      return {
-        backgroundColor: '#E8F5E9',
-        textColor: '#1B5E20',
-        borderColor: '#A5D6A7',
-      };
     case 'UNDER_REVIEW':
       return {
         backgroundColor: '#FFF8E1',

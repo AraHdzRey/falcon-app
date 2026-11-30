@@ -40,3 +40,8 @@ La atención, clasificación, escalamiento y protección de colaboradores requie
 1. Con una cuenta administradora, entra en **Más → Administrar colaboradores** para consultar, crear, editar, desactivar o reactivar cuentas. Confirma los cambios de rol; una sesión afectada deberá iniciar nuevamente.
 2. Un administrador o auditor puede entrar en **Más → Auditoría**. El auditor ve sólo eventos técnicos sin identidades ni detalles privados. Trabajar en TI no concede acceso por sí mismo.
 3. Ambas pantallas requieren conexión. Si la sesión expira o se revocan permisos, vuelve a iniciar sesión o consulta al responsable. La prueba física de estas pantallas sigue pendiente.
+
+
+## Estados de los reportes
+
+El buzón muestra «Caso abierto», «En revisión» y «Cerrado». Un caso atendido puede seguir «En revisión» mientras está pendiente su cierre formal. La administración puede distinguirlo en el detalle. El filtro «En revisión» reúne tanto los casos en análisis como los atendidos pendientes de cierre. Al exportarlo, se generan dos PDF separados; revisa ambos documentos.

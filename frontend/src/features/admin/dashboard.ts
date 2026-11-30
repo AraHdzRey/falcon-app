@@ -45,3 +45,10 @@ export async function fetchAdminDashboard(token: string): Promise<AdminDashboard
 }
 
 export const canShowAdminDashboard = (role: string): boolean => role === 'administrador';
+
+/** Agrupa sólo para presentación; no modifica los conteos originales. */
+export const visibleComplaintCounts = (complaints: AdminDashboardSummary['complaints']) => ({
+  open: complaints.open,
+  inReview: complaints.inProgress + complaints.resolved,
+  closed: complaints.closed,
+});

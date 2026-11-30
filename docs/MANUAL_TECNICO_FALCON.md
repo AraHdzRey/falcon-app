@@ -98,3 +98,10 @@ $env:FALCON_CORPORATE_EMAIL_DOMAINS = 'example.test'
 `example.test` es únicamente un dominio reservado de prueba: sustituirlo por los dominios empresariales expresamente aprobados antes de publicar correos reales. Compose transmite esta variable opcional y Render requiere configurarla en el servicio cuando proceda. Después de cambiarla, reinicia sólo la API. No se ha configurado ningún dominio empresarial durante esta revisión.
 
 La primera apertura de cada base SQLite por cuenta elimina sólo el directorio con esquema anterior y lo sustituye por una tabla de campos públicos. Las demás tablas y la versión de sincronización se conservan. Hasta la siguiente sincronización el directorio puede estar vacío. Web mantiene sus datos sólo en memoria. Actualiza frontend y backend juntos: no se garantiza compatibilidad con versiones anteriores del cliente. La purga sólo afecta bases por cuenta abiertas por esta versión; no borra respaldos ni archivos heredados no abiertos.
+
+
+## Estados visibles de reportes — Fase 11
+
+El frontend traduce `RECEIVED` a «Caso abierto», `UNDER_REVIEW` y `RESOLVED` a «En revisión», y `CLOSED` a «Cerrado». El detalle administrativo identifica `RESOLVED` como atendido, pendiente de cierre formal. No cambian los códigos, las transiciones, PostgreSQL ni los permisos. Para evitar ambigüedad, el selector administrativo conserva las cuatro opciones internas con descripciones diferentes.
+
+El filtro agrupado realiza dos solicitudes usando los valores internos admitidos, combina los totales y muestra los 50 casos más recientes; el dashboard suma `inProgress + resolved` sin alterar el contrato ni la suma total. Como las solicitudes no comparten una transacción, los cambios concurrentes pueden afectar la instantánea; ante duplicados se pide actualizar. La exportación del grupo solicita dos PDF por separado, manteniendo Bearer y sin poner tokens en las URL. La prueba física de descarga doble queda pendiente.
