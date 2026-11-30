@@ -1,3 +1,4 @@
+import { corporateEmailDomains, publicCorporateEmail } from '../config/directory-privacy';
 import { Router } from 'express';
 import { requireAuth } from '../middlewares/auth.middleware';
 import type { TokenService } from '../services/token.service';
@@ -30,7 +31,9 @@ export const createDirectoryRouter = (
         search: search ?? undefined,
         area: area ?? undefined,
       });
-      res.status(200).json({ status: 'ok', items, total: items.length });
+      const domains = corporateEmailDomains();
+      const publicItems = items.map(({ id, name, email, position, area }) => ({ id, name, email: publicCorporateEmail(email, domains), position, area }));
+      res.status(200).json({ status: 'ok', items: publicItems, total: publicItems.length });
     } catch (error) {
       next(error);
     }

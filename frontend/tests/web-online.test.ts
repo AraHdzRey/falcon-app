@@ -37,3 +37,18 @@ test('publicación Web usa POST autenticado y no crea una cola offline', async (
     assert.equal((await createNewsOnline('synthetic', { title: 'Titulo', body: 'Contenido' })).pending, false);
   } finally { globalThis.fetch = oldFetch; if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL; else process.env.EXPO_PUBLIC_API_URL = oldUrl; }
 });
+
+
+test('Web reemplaza directorio completo y elimina cuentas retiradas', async () => {
+  const { applyOnlineSnapshot } = await import('../src/storage/database.web');
+  const profile = { id: 11, collaboratorId: 1, employeeNumber: 'PROPIO', name: 'Demo', role: 'colaborador' };
+  const person = { id: 2, name: 'Otro', email: null, position: null, area: null, employeeId: 'AJENO', role: 'auditor' };
+  await initializeDatabase(11);
+  await applyOnlineSnapshot(11, { serverVersion: 1, profile, directory: [person], news: [] });
+  assert.doesNotMatch(JSON.stringify((await loadLocalDashboard(11)).directory), /AJENO|auditor/);
+  await applyOnlineSnapshot(11, { serverVersion: 2, profile, directory: [], news: [] });
+  assert.deepEqual((await loadLocalDashboard(11)).directory, []);
+  await initializeDatabase(12);
+  assert.deepEqual((await loadLocalDashboard(12)).directory, []);
+  clearWebDashboard(11); clearWebDashboard(12);
+});

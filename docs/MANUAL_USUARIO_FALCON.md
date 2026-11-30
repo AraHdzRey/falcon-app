@@ -33,3 +33,10 @@ Para exportar, pulse **Exportar PDF** en la bandeja o **Descargar ficha PDF** en
 - Cierre sesión desde su cuenta al terminar. En Web se borra la sesión en memoria; en dispositivos compartidos cierre además el navegador.
 
 La atención, clasificación, escalamiento y protección de colaboradores requieren acuerdos empresariales; la interfaz no sustituye esos procedimientos.
+
+
+## Administración y auditoría (propuesta de Fase 8)
+
+1. Con una cuenta administradora, entra en **Más → Administrar colaboradores** para consultar, crear, editar, desactivar o reactivar cuentas. Confirma los cambios de rol; una sesión afectada deberá iniciar nuevamente.
+2. Un administrador o auditor puede entrar en **Más → Auditoría**. El auditor ve sólo eventos técnicos sin identidades ni detalles privados. Trabajar en TI no concede acceso por sí mismo.
+3. Ambas pantallas requieren conexión. Si la sesión expira o se revocan permisos, vuelve a iniciar sesión o consulta al responsable. La prueba física de estas pantallas sigue pendiente.

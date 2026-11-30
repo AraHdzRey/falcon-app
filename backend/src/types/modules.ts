@@ -1,4 +1,5 @@
 import type { FalconRole, SessionUser } from './auth';
+import type { DirectoryEntry } from './sync';
 
 export interface DirectoryFilters {
   search?: string;
@@ -178,7 +179,7 @@ export interface AdminDashboardSummary {
 
 export interface ModulesRepository {
   getAdminDashboard(): Promise<AdminDashboardSummary>;
-  listDirectory(filters: DirectoryFilters): Promise<CollaboratorView[]>;
+  listDirectory(filters: DirectoryFilters): Promise<DirectoryEntry[]>;
   getProfile(userId: number): Promise<ProfileView | null>;
   listCollaborators(page: number, pageSize: number): Promise<{
     items: CollaboratorView[];
@@ -250,7 +251,11 @@ export interface ModulesRepository {
     actor: SessionUser,
     details: ComplaintReportExportDetails,
   ): Promise<void>;
-  listAudit(page: number, pageSize: number): Promise<{
+  listAudit(
+    page: number,
+    pageSize: number,
+    scope?: 'full' | 'technical',
+  ): Promise<{
     items: AuditView[];
     total: number;
   }>;

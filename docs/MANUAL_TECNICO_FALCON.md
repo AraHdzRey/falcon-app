@@ -76,3 +76,25 @@ Render usaría `backend/Dockerfile` y PostgreSQL propio mediante URL interna; **
 En backend: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`; en frontend: `npm run typecheck`, `npm run lint`, `npm test`, `npm run web`. No confunda pruebas omitidas o mocks con integración real. Hay evidencia previa de Docker aislado, lectura de `falcon_db` y PDF sintético en Edge; Android/iOS y A/B/C físicos, Render y sus controles reales siguen pendientes.
 
 Antes de mantenimiento, acuerde respaldo y restauración en una copia aislada; no borre volúmenes ni use `db:reset` sobre bases compartidas. Ante 401 revise sesión; 403, rol vigente; `/health/db` 503, conectividad y configuración sin mostrar contraseñas. Ante fallos Web revise `EXPO_PUBLIC_API_URL`, CORS y conexión. Los ocho avisos moderados de `minimatch` y paquetes transitivos de herramientas constan en la [integración](../README_INTEGRACION_FALCON.md).
+
+
+## Administración y auditoría en revisión (Fase 8)
+
+Las pantallas de Araceli consumen la API existente. El rol `administrador` gestiona colaboradores, roles y cuentas; al cambiar un rol se revocan sesiones existentes. `/admin/audit` ofrece alcance completo al administrador y una lista técnica filtrada y redactada al `auditor`. No se añade un rol `ti`: el área de trabajo no concede permisos. La autorización efectiva siempre se comprueba en la API.
+
+Los cambios de rol y estado usan transacciones y bloqueo para proteger el último administrador activo. Una prueba PostgreSQL aislada validó filtrado, revocación y concurrencia; la base temporal se eliminó. No se modifican migraciones 001–004 ni se almacenan datos confidenciales del buzón en esta vista. Trabajo de origen: `aa31389`, `46e3fe4`, `90f1faa`, `9bcc566`.
+
+
+## Privacidad del directorio — Fase 8.1
+
+`GET /directory` y el directorio de `GET /sync/changes` devuelven exclusivamente `id`, `name`, `email`, `position` y `area`; no exponen números de empleado, roles ni estados de cuenta ajenos. Como `correo` no distingue personal de corporativo, `FALCON_CORPORATE_EMAIL_DOMAINS` establece dominios exactos aprobados separados por coma; vacío o inválido devuelve correo `null`. Verificar la propiedad de la cuenta sigue siendo responsabilidad del proceso empresarial. El perfil propio y el endpoint administrativo autorizado mantienen sus respectivos contratos. El directorio se devuelve completo en cada sincronización, incluso cuando Noticias es incremental. Las cuentas desactivadas dejan de aparecer en la próxima respuesta; offline puede mostrarse una copia anterior.
+
+Configura la variable en `backend/.env` o en el entorno del servicio; por ejemplo, para pruebas sintéticas en PowerShell desde la raíz, sin modificar bases reales:
+
+```powershell
+$env:FALCON_CORPORATE_EMAIL_DOMAINS = 'example.test'
+```
+
+`example.test` es únicamente un dominio reservado de prueba: sustituirlo por los dominios empresariales expresamente aprobados antes de publicar correos reales. Compose transmite esta variable opcional y Render requiere configurarla en el servicio cuando proceda. Después de cambiarla, reinicia sólo la API. No se ha configurado ningún dominio empresarial durante esta revisión.
+
+La primera apertura de cada base SQLite por cuenta elimina sólo el directorio con esquema anterior y lo sustituye por una tabla de campos públicos. Las demás tablas y la versión de sincronización se conservan. Hasta la siguiente sincronización el directorio puede estar vacío. Web mantiene sus datos sólo en memoria. Actualiza frontend y backend juntos: no se garantiza compatibilidad con versiones anteriores del cliente. La purga sólo afecta bases por cuenta abiertas por esta versión; no borra respaldos ni archivos heredados no abiertos.

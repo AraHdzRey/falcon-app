@@ -46,6 +46,7 @@ class FakeRepository implements AuthRepository, HealthRepository, SyncRepository
   appliedOperations: SyncOperation[] = [];
   serverVersion = 4;
   newsProvider: () => NewsView[] = () => [];
+  directoryFixture = [{ id: 20, name: 'Usuario de prueba', email: 'a@example.test', position: 'Analista', area: 'TI', employeeId: 'SECRET_EMPLOYEE', role: 'administrador', userActive: true }];
 
   async verifyCredentials(): Promise<LoginResult | null> {
     return this.loginResult;
@@ -75,7 +76,7 @@ class FakeRepository implements AuthRepository, HealthRepository, SyncRepository
         name: user.name,
         role: user.role,
       },
-      directory: [],
+      directory: this.directoryFixture,
       news: items
         .filter((item) => item.active && item.version > sinceVersion)
         .map((item) => ({
@@ -654,7 +655,8 @@ test('GET /directory devuelve sólo el perfil público autenticado', async () =>
     .get('/directory?search=Usuario&area=TI')
     .set('Authorization', `Bearer ${token}`);
   assert.equal(response.status, 200);
-  assert.equal(response.body.items[0].employeeNumber, 'FALCON001');
+  assert.deepEqual(Object.keys(response.body.items[0]).sort(), ['area', 'email', 'id', 'name', 'position']);
+  assert.equal(response.body.items[0].name, 'Usuario de prueba');
   assert.doesNotMatch(JSON.stringify(response.body), /password|tokenVersion|curp|rfc/i);
 });
 
@@ -1442,4 +1444,66 @@ test('auditor puede consultar bitácora paginada y colaborador no', async () => 
     .set('Authorization', `Bearer ${token}`);
   assert.equal(response.status, 200);
   assert.equal(response.body.total, 1);
+});
+
+
+test('auditor recibe eventos técnicos redactados, sin elevar alcance desde query', async () => {
+  const { app, repository, modulesRepository, tokens } = setup();
+  const token = tokens.sign({ userId: 10, tokenVersion: 0 });
+  const endpoint = '/admin/audit?page=1&pageSize=10&scope=full';
+  await request(app).get(endpoint).expect(401);
+  repository.sessionUser = { ...collaborator, role: 'colaborador' };
+  await request(app).get(endpoint).set('Authorization', `Bearer ${token}`).expect(403);
+  repository.sessionUser = { ...collaborator, role: 'auditor' };
+  const restricted = await request(app).get(endpoint).set('Authorization', `Bearer ${token}`).expect(200);
+  assert.equal(restricted.body.items[0].actorEmployeeNumber, null);
+  assert.equal(restricted.body.items[0].entityId, null);
+  assert.deepEqual(restricted.body.items[0].details, {});
+  repository.sessionUser = { ...collaborator, role: 'administrador' };
+  const full = await request(app).get(endpoint).set('Authorization', `Bearer ${token}`).expect(200);
+  assert.equal(full.body.items[0].actorEmployeeNumber, modulesRepository.auditEvents[0]?.actorEmployeeNumber);
+  assert.deepEqual(full.body.items[0].details, { version: 5 });
+});
+
+
+test('sync sólo entrega campos autorizados del directorio y conserva el perfil propio', async () => {
+  const { app, tokens } = setup();
+  const token = tokens.sign({ userId: 10, tokenVersion: 0 });
+  const response = await request(app).get('/sync/changes?sinceVersion=3').set('Authorization', `Bearer ${token}`).expect(200);
+  assert.equal(response.body.serverVersion, 4);
+  assert.equal(response.body.profile.employeeNumber, collaborator.employeeNumber);
+  assert.deepEqual(Object.keys(response.body.directory[0]).sort(), ['area', 'email', 'id', 'name', 'position']);
+  assert.doesNotMatch(JSON.stringify(response.body.directory), /SECRET_EMPLOYEE|administrador|userActive/);
+});
+
+test('admin conserva acceso al listado administrativo y colaborador no', async () => {
+  const { app, repository, tokens } = setup();
+  const token = tokens.sign({ userId: 10, tokenVersion: 0 });
+  await request(app).get('/admin/collaborators').set('Authorization', `Bearer ${token}`).expect(403);
+  repository.sessionUser = { ...collaborator, role: 'administrador' };
+  const result = await request(app).get('/admin/collaborators').set('Authorization', `Bearer ${token}`).expect(200);
+  assert.equal(result.body.items[0].employeeNumber, 'FALCON001');
+  assert.equal(result.body.items[0].role, 'colaborador');
+});
+
+
+test('directorio y sincronización sólo publican correo de dominios aprobados', async () => {
+  const previous = process.env.FALCON_CORPORATE_EMAIL_DOMAINS;
+  process.env.FALCON_CORPORATE_EMAIL_DOMAINS = 'example.test';
+  try {
+    const { app, tokens } = setup();
+    const token = tokens.sign({ userId: 10, tokenVersion: 0 });
+    const directory = await request(app).get('/directory').set('Authorization', `Bearer ${token}`).expect(200);
+    const sync = await request(app).get('/sync/changes?sinceVersion=0').set('Authorization', `Bearer ${token}`).expect(200);
+    assert.equal(directory.body.items[0].email, 'falcon001@example.test');
+    assert.equal(sync.body.directory[0].email, 'a@example.test');
+    process.env.FALCON_CORPORATE_EMAIL_DOMAINS = 'otro.test';
+    const restricted = await request(app).get('/directory').set('Authorization', `Bearer ${token}`).expect(200);
+    const restrictedSync = await request(app).get('/sync/changes?sinceVersion=0').set('Authorization', `Bearer ${token}`).expect(200);
+    assert.equal(restricted.body.items[0].email, null);
+    assert.equal(restrictedSync.body.directory[0].email, null);
+  } finally {
+    if (previous === undefined) delete process.env.FALCON_CORPORATE_EMAIL_DOMAINS;
+    else process.env.FALCON_CORPORATE_EMAIL_DOMAINS = previous;
+  }
 });

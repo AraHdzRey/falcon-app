@@ -12,7 +12,7 @@ test('login y directorio usan el contrato de la API y Bearer', async () => {
     calls.push({ url, init });
     const user = { id: 1, collaboratorId: 1, employeeNumber: 'TEST01', name: 'Prueba', role: 'colaborador' };
     const body = url.endsWith('/auth/login') ? { token: 'synthetic-token', expiresIn: 60, user }
-      : url.endsWith('/auth/me') ? { user } : { items: [{ id: 1, name: 'Prueba' }] };
+      : url.endsWith('/auth/me') ? { user } : { items: [{ id: 1, name: 'Prueba', email: null, position: null, area: null }] };
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   };
   try {

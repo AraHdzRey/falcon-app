@@ -157,22 +157,11 @@ export const createPostgresRepository = (
           'SELECT version::text FROM sync_state WHERE id = 1',
         );
     const directoryResult = await client.query<DirectoryEntry>(`
-          SELECT
-            c.id::int AS id,
-            c.numero_empleado AS "employeeId",
-            c.nombre AS name,
-            COALESCE(
-              (ARRAY_AGG(r.codigo ORDER BY ur.es_principal DESC, r.id)
-                FILTER (WHERE r.codigo IS NOT NULL))[1],
-              'colaborador'
-            ) AS role,
-            c.actualizado_en::text AS "updatedAt"
-          FROM colaboradores AS c
-          LEFT JOIN usuarios AS u ON u.colaborador_id = c.id AND u.activo = TRUE
-          LEFT JOIN usuario_roles AS ur ON ur.usuario_id = u.id
-          LEFT JOIN roles AS r ON r.id = ur.rol_id
+          SELECT c.id::int AS id, c.nombre AS name, c.correo AS email,
+                 c.puesto AS position, c.area AS area
+          FROM colaboradores c
+          JOIN usuarios u ON u.colaborador_id = c.id AND u.activo = TRUE
           WHERE c.activo = TRUE
-          GROUP BY c.id
           ORDER BY c.nombre, c.id
         `);
     const newsResult = await client.query<NewsItem>(

@@ -2,10 +2,10 @@ import type { FalconUser } from '../api/client';
 
 export interface DirectoryEntry {
   id: number;
-  employeeId: string;
   name: string;
-  role: string;
-  updatedAt: string;
+  email: string | null;
+  position: string | null;
+  area: string | null;
 }
 
 export interface NewsItem {

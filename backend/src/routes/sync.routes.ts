@@ -1,3 +1,4 @@
+import { corporateEmailDomains, publicCorporateEmail } from '../config/directory-privacy';
 import { Router } from 'express';
 import { requireAuth } from '../middlewares/auth.middleware';
 import type { AuthRepository } from '../types/auth';
@@ -72,7 +73,9 @@ export const createSyncRouter = (
         res.locals.authUser!,
         sinceVersion,
       );
-      res.status(200).json({ status: 'ok', ...snapshot });
+      const domains = corporateEmailDomains();
+      const directory = snapshot.directory.map(({ id, name, email, position, area }) => ({ id, name, email: publicCorporateEmail(email, domains), position, area }));
+      res.status(200).json({ status: 'ok', ...snapshot, directory });
     } catch (error) {
       next(error);
     }

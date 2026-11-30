@@ -17,7 +17,7 @@ export default function DirectorioScreen({ colaboradores, origen, onAbrirPerfil 
     const texto = busqueda.trim().toLocaleLowerCase('es');
     return colaboradores.filter(persona =>
       (filtro === 'Todos' || persona.area === filtro) &&
-      [persona.nombre, persona.puesto, persona.area, persona.employeeNumber]
+      [persona.nombre, persona.puesto, persona.area, persona.correo]
         .join(' ').toLocaleLowerCase('es').includes(texto),
     );
   }, [busqueda, filtro, colaboradores]);
@@ -28,7 +28,7 @@ export default function DirectorioScreen({ colaboradores, origen, onAbrirPerfil 
       <Text style={styles.aviso}>
         {origen === 'api'
           ? 'Datos obtenidos de la API unificada.'
-          : 'Modo sin conexión: datos del último directorio sincronizado; faltan algunos detalles.'}
+          : 'Modo sin conexión: datos del último directorio sincronizado; podrían estar desactualizados.'}
       </Text>
       <View style={styles.buscador}>
         <Text style={{ color: COLORS.primary }}>Buscar</Text>

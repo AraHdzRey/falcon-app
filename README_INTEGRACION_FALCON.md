@@ -218,3 +218,17 @@ aviso. `@typescript-eslint/typescript-estree@8.74.0` declara `minimatch
 ^11.0.1`, opción a evaluar dentro de los rangos del proyecto con pruebas
 completas. Ninguna actualización se aplicó ni se afirma que todas las cadenas
 dejen de estar afectadas.
+
+
+## Fase 8: administración y auditoría (en revisión)
+
+La rama de revisión adapta el trabajo de Araceli (`9bcc566`, `90f1faa`, `aa31389`, `46e3fe4`) a la API canónica sin integrar las migraciones ni el sistema de tickets heredados. Incorpora la gestión de colaboradores y una vista de auditoría con sesión, además de invalidar sesiones al cambiar roles y serializar operaciones administrativas.
+
+El backend limita `/admin/audit`: `administrador` consulta el alcance completo; `auditor` obtiene sólo eventos técnicos permitidos, sin identificador de actor, entidad ni detalles. Un colaborador sin permiso recibe 403. El área de TI no concede un rol: el rol `ti` de la rama fuente no existe en el catálogo canónico y no se incorporó. La política empresarial de acceso y retención requiere aprobación.
+
+Las pruebas automáticas de backend y frontend cubren permisos, presentación, contratos y regresiones. La validación PostgreSQL real en una base temporal pasó para filtrado, revocación y concurrencia; la base temporal se eliminó. Backend: 40 PASS y 5 SKIP en suite normal; frontend: 70 PASS. Las pruebas físicas, la revisión de roles empresariales y la validación de Web/nativo en dispositivos siguen pendientes.
+
+
+**Política de directorio de Fase 8.1:** para cualquier cuenta autenticada, `/directory` y el directorio de `/sync/changes` sólo incluyen identificador interno, nombre, correo corporativo, puesto y área. El correo sólo se muestra si su dominio exacto figura en `FALCON_CORPORATE_EMAIL_DOMAINS`; sin dominios aprobados se devuelve `null`. La clasificación por dominio no verifica por sí sola la propiedad de la cuenta. El número de empleado y el rol propios permanecen en el perfil autenticado; los datos administrativos de terceros se consultan mediante el endpoint administrativo autorizado. La búsqueda pública ya no acepta números de empleado. Una cuenta desactivada desaparece al siguiente snapshot; sin conexión la copia puede estar desactualizada.
+
+La aplicación actualizada elimina la tabla SQLite de directorio heredada al abrir cada cuenta, sin tocar perfil propio, noticias u outbox, y la repuebla en la próxima sincronización. Los directorios de otras cuentas se migran cuando éstas se abren. El contrato anterior es incompatible: actualiza API y aplicaciones juntas; una versión anterior del cliente no está validada contra la nueva respuesta. La política de acceso empresarial al buzón y las pruebas físicas siguen pendientes.

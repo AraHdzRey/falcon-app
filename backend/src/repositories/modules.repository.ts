@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { FalconRole, SessionUser } from '../types/auth';
+import type { DirectoryEntry } from '../types/sync';
 import type {
   AuditView,
   CollaboratorInput,
@@ -276,20 +277,19 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     };
   },
 
-  async listDirectory(filters: DirectoryFilters): Promise<CollaboratorView[]> {
+  async listDirectory(filters: DirectoryFilters): Promise<DirectoryEntry[]> {
     const search = filters.search ? `%${filters.search}%` : null;
     const area = filters.area ? `%${filters.area}%` : null;
-    const result = await pool.query<CollaboratorRow>(
-      `${collaboratorSelect}
+    const result = await pool.query<DirectoryEntry>(
+      `SELECT c.id::int AS id, c.nombre AS name, c.correo AS email,
+              c.puesto AS position, c.area AS area
+       FROM colaboradores c
+       JOIN usuarios u ON u.colaborador_id = c.id AND u.activo = TRUE
        WHERE c.activo = TRUE
-         AND ($1::text IS NULL OR
-              c.nombre ILIKE $1 OR c.numero_empleado ILIKE $1 OR
-              COALESCE(c.correo, '') ILIKE $1 OR
+         AND ($1::text IS NULL OR c.nombre ILIKE $1 OR
               COALESCE(c.puesto, '') ILIKE $1)
          AND ($2::text IS NULL OR c.area ILIKE $2)
-       GROUP BY c.id, u.id
-       ORDER BY c.nombre, c.id
-       LIMIT 200`,
+       ORDER BY c.nombre, c.id LIMIT 200`,
       [search, area],
     );
     return result.rows;
@@ -324,6 +324,10 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
   async createCollaborator(input: CollaboratorInput, actor: SessionUser) {
     try {
       return await withTransaction(pool, async (client) => {
+        await client.query(
+          'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+        );
+
         const role = await client.query<{ id: number }>(
           'SELECT id::int FROM roles WHERE codigo = $1',
           [input.role],
@@ -374,21 +378,39 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
   async updateCollaborator(id, input: CollaboratorUpdate, actor) {
     try {
       return await withTransaction(pool, async (client) => {
+        await client.query(
+          'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+        );
+
         const current = await findCollaborator(client, id);
         if (!current) return { status: 'not_found' } as const;
+
         const role = await client.query<{ id: number }>(
           'SELECT id::int FROM roles WHERE codigo = $1',
           [input.role],
         );
         if (!role.rows[0]) return { status: 'conflict' } as const;
-        if (current.role === 'administrador' && input.role !== 'administrador') {
-          await client.query(
-            'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
-          );
+
+        const user = await client.query<{ id: number }>(
+          'SELECT id::int FROM usuarios WHERE colaborador_id = $1',
+          [id],
+        );
+        if (!user.rows[0]) return { status: 'not_found' } as const;
+
+        const roleChanged = current.role !== input.role;
+
+        if (
+          roleChanged &&
+          current.active &&
+          current.userActive &&
+          current.role === 'administrador' &&
+          input.role !== 'administrador'
+        ) {
           if (await countActiveAdministrators(client) <= 1) {
             return { status: 'last_admin' } as const;
           }
         }
+
         await client.query(
           `UPDATE colaboradores
            SET nombre = $2, correo = $3, puesto = $4, area = $5,
@@ -396,28 +418,38 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
            WHERE id = $1`,
           [id, input.name, input.email, input.position, input.area],
         );
-        const user = await client.query<{ id: number }>(
-          'SELECT id::int FROM usuarios WHERE colaborador_id = $1',
-          [id],
-        );
-        if (!user.rows[0]) return { status: 'not_found' } as const;
-        await client.query('DELETE FROM usuario_roles WHERE usuario_id = $1', [
-          user.rows[0].id,
-        ]);
-        await client.query(
-          `INSERT INTO usuario_roles (usuario_id, rol_id, es_principal)
-           VALUES ($1, $2, TRUE)`,
-          [user.rows[0].id, role.rows[0].id],
-        );
+
+        if (roleChanged) {
+          await client.query(
+            'DELETE FROM usuario_roles WHERE usuario_id = $1',
+            [user.rows[0].id],
+          );
+
+          await client.query(
+            `INSERT INTO usuario_roles (usuario_id, rol_id, es_principal)
+             VALUES ($1, $2, TRUE)`,
+            [user.rows[0].id, role.rows[0].id],
+          );
+
+          await client.query(
+            `UPDATE usuarios
+             SET token_version = token_version + 1,
+                 actualizado_en = NOW()
+             WHERE id = $1`,
+            [user.rows[0].id],
+          );
+        }
+
         await appendAudit(client, {
-          event: current.role === input.role
-            ? 'COLLABORATOR_UPDATED'
-            : 'ROLE_CHANGED',
+          event: roleChanged
+            ? 'ROLE_CHANGED'
+            : 'COLLABORATOR_UPDATED',
           actorUserId: actor.userId,
           entity: 'collaborator',
           entityId: String(id),
           details: { fromRole: current.role, toRole: input.role },
         });
+
         return {
           status: 'ok',
           value: (await findCollaborator(client, id))!,
@@ -431,13 +463,18 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
 
   async deactivateCollaborator(id, actor) {
     return withTransaction(pool, async (client) => {
+      await client.query(
+        'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+      );
+
       const current = await findCollaborator(client, id);
       if (!current) return { status: 'not_found' } as const;
       if (current.id === actor.collaboratorId) return { status: 'self_action' } as const;
-      if (current.role === 'administrador') {
-        await client.query(
-          'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
-        );
+      if (
+        current.active &&
+        current.userActive &&
+        current.role === 'administrador'
+      ) {
         if (await countActiveAdministrators(client) <= 1) {
           return { status: 'last_admin' } as const;
         }
@@ -469,6 +506,10 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
 
   async reactivateCollaborator(id, actor) {
     return withTransaction(pool, async (client) => {
+      await client.query(
+        'LOCK TABLE usuarios, colaboradores, usuario_roles IN SHARE ROW EXCLUSIVE MODE',
+      );
+
       const current = await findCollaborator(client, id);
       if (!current) return { status: 'not_found' } as const;
       await client.query(
@@ -888,24 +929,82 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     });
   },
 
-  async listAudit(page, pageSize) {
+  async listAudit(page, pageSize, scope = 'technical') {
+    const fullAccess = scope === 'full';
+
+    const allowedEvents = `
+      (
+        (a.entidad = 'session'
+          AND a.evento = 'ADMIN_LOGIN')
+        OR
+        (a.entidad = 'collaborator'
+          AND a.evento IN (
+            'COLLABORATOR_CREATED',
+            'COLLABORATOR_UPDATED',
+            'COLLABORATOR_DEACTIVATED',
+            'COLLABORATOR_REACTIVATED',
+            'ROLE_CHANGED'
+          ))
+        OR
+        (a.entidad = 'news'
+          AND a.evento IN (
+            'NEWS_PUBLISHED',
+            'NEWS_UPDATED',
+            'NEWS_DEACTIVATED'
+          ))
+      )
+    `;
+
+    const whereClause = fullAccess
+      ? ''
+      : `WHERE ${allowedEvents}`;
+
+    const privateColumns = fullAccess
+      ? `
+          c.numero_empleado AS "actorEmployeeNumber",
+          a.entidad_id AS "entityId",
+          a.detalles AS details
+        `
+      : `
+          NULL::text AS "actorEmployeeNumber",
+          NULL::text AS "entityId",
+          '{}'::jsonb AS details
+        `;
+
+    const actorJoins = fullAccess
+      ? `
+          LEFT JOIN usuarios u ON u.id = a.actor_usuario_id
+          LEFT JOIN colaboradores c ON c.id = u.colaborador_id
+        `
+      : '';
+
     const [items, count] = await Promise.all([
       pool.query<AuditView>(
-        `SELECT a.id::text, a.evento AS event,
-                c.numero_empleado AS "actorEmployeeNumber",
-                a.entidad AS entity, a.entidad_id AS "entityId",
-                a.detalles AS details, a.creado_en::text AS "createdAt"
+        `SELECT a.id::text,
+                a.evento AS event,
+                a.entidad AS entity,
+                ${privateColumns},
+                to_char(
+                  a.creado_en AT TIME ZONE 'UTC',
+                  'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'
+                ) AS "createdAt"
          FROM auditoria_eventos a
-         LEFT JOIN usuarios u ON u.id = a.actor_usuario_id
-         LEFT JOIN colaboradores c ON c.id = u.colaborador_id
+         ${actorJoins}
+         ${whereClause}
          ORDER BY a.creado_en DESC, a.id
          LIMIT $1 OFFSET $2`,
         [pageSize, (page - 1) * pageSize],
       ),
       pool.query<{ total: string }>(
-        'SELECT COUNT(*)::text AS total FROM auditoria_eventos',
+        `SELECT COUNT(*)::text AS total
+         FROM auditoria_eventos a
+         ${whereClause}`,
       ),
     ]);
-    return { items: items.rows, total: Number(count.rows[0]?.total ?? 0) };
+
+    return {
+      items: items.rows,
+      total: Number(count.rows[0]?.total ?? 0),
+    };
   },
 });

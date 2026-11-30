@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { removeRetiredNews } from './news-cache';
+import { migrateDirectoryCache, replaceDirectoryCache } from './directory-cache';
 import * as SQLite from 'expo-sqlite';
 import { assertSnapshotOwner, databaseNameForUser } from './account-scope';
 import type { FalconUser } from '../api/client';
@@ -57,10 +58,10 @@ export const initializeDatabase = async (userId: number): Promise<void> => {
     );
     CREATE TABLE IF NOT EXISTS directory_cache (
       id INTEGER PRIMARY KEY NOT NULL,
-      employee_id TEXT NOT NULL,
       name TEXT NOT NULL,
-      role TEXT NOT NULL,
-      updated_at TEXT NOT NULL
+      email TEXT,
+      position TEXT,
+      area TEXT
     );
     CREATE TABLE IF NOT EXISTS news_cache (
       id TEXT PRIMARY KEY NOT NULL,
@@ -84,6 +85,7 @@ export const initializeDatabase = async (userId: number): Promise<void> => {
       last_error TEXT
     );
   `);
+  await migrateDirectoryCache(db);
 };
 
 const getMetadata = async (userId: number, key: string): Promise<string | null> => {
@@ -257,19 +259,7 @@ export const applySyncSnapshot = async (
       JSON.stringify(snapshot.profile),
       now,
     );
-    await transaction.runAsync('DELETE FROM directory_cache');
-    for (const entry of snapshot.directory) {
-      await transaction.runAsync(
-        `INSERT INTO directory_cache
-           (id, employee_id, name, role, updated_at)
-         VALUES (?, ?, ?, ?, ?)`,
-        entry.id,
-        entry.employeeId,
-        entry.name,
-        entry.role,
-        entry.updatedAt,
-      );
-    }
+    await replaceDirectoryCache(transaction, snapshot.directory);
     for (const news of snapshot.news) {
       await transaction.runAsync(
         `INSERT INTO news_cache
@@ -326,11 +316,11 @@ export const loadLocalDashboard = async (userId: number): Promise<LocalDashboard
       db.getFirstAsync<{ data: string }>('SELECT data FROM cached_profile WHERE id = 1'),
       db.getAllAsync<{
         id: number;
-        employee_id: string;
         name: string;
-        role: string;
-        updated_at: string;
-      }>('SELECT * FROM directory_cache ORDER BY name, id'),
+        email: string | null;
+        position: string | null;
+        area: string | null;
+      }>('SELECT id, name, email, position, area FROM directory_cache ORDER BY name, id'),
       db.getAllAsync<{
         id: string;
         title: string;
@@ -351,10 +341,10 @@ export const loadLocalDashboard = async (userId: number): Promise<LocalDashboard
     profile: profileRow ? (JSON.parse(profileRow.data) as FalconUser) : null,
     directory: directory.map((entry) => ({
       id: entry.id,
-      employeeId: entry.employee_id,
       name: entry.name,
-      role: entry.role,
-      updatedAt: entry.updated_at,
+      email: entry.email,
+      position: entry.position,
+      area: entry.area,
     })),
     news: news.map((item) => ({
       id: item.id,
