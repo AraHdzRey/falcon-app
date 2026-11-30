@@ -22,12 +22,12 @@
 > [!IMPORTANT]
 > ## [🧭 ESTADO DE LA INTEGRACIÓN Y TRABAJO PENDIENTE](README_INTEGRACION_FALCON.md)
 >
-> Consulta las cinco etapas, la evidencia, las diferencias con V6 y las
+> Consulta las siete etapas, la evidencia, las diferencias con V6 y las
 > decisiones funcionales pendientes antes de planificar cambios.
 
 Aplicación móvil de gestión con frontend React Native/Expo, API REST local en
 Node.js/TypeScript y PostgreSQL como fuente central de verdad. SQLite funciona
-únicamente como caché y outbox offline en cada dispositivo.
+como caché y outbox offline en Android/iOS; Web funciona en línea y mantiene su sesión en memoria.
 
 Repositorio principal de colaboración:
 [`AraHdzRey/falcon-app`](https://github.com/AraHdzRey/falcon-app).
@@ -65,3 +65,8 @@ esquema y los datos sintéticos sin copiar una instalación PostgreSQL.
 
 Para probar la integración de API y base reproducible se usa Fase 1.0 porque
 hereda Fase 0.9; esto no convierte ambas fases en una sola rama.
+
+## Manuales actuales
+
+- [Manual técnico FALCÓN](docs/MANUAL_TECNICO_FALCON.md)
+- [Manual de usuario FALCÓN](docs/MANUAL_USUARIO_FALCON.md)

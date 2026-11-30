@@ -127,3 +127,8 @@ docs/
 - Las tres guías de `testing/` separan resultados automáticos de evidencia
   física. La prueba A/B/C y la recuperación en teléfonos reales siguen
   pendientes.
+
+## Manuales de la integración
+
+- [Manual técnico FALCÓN](MANUAL_TECNICO_FALCON.md)
+- [Manual de usuario FALCÓN](MANUAL_USUARIO_FALCON.md)

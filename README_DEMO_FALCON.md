@@ -647,8 +647,8 @@ La app móvil actual permite demostrar:
 
 Las pantallas del buzón existen en el código de esta integración. La
 validación física actual de estas pantallas y de compartir PDF en Android e iOS
-queda pendiente. La administración general y la auditoría pueden demostrarse
-mediante Swagger; no se presenta un dashboard administrativo general.
+queda pendiente. El dashboard administrativo muestra indicadores agregados y accesos rápidos;
+la auditoría puede consultarse mediante la API autorizada.
 
 Si aparece `NoRouteToHostException`, `Host unreachable` o `fetch failed`, no
 significa necesariamente que la contraseña sea incorrecta. Normalmente indica
@@ -901,9 +901,9 @@ Swagger: `http://127.0.0.1:3000/docs`. Para conectar un teléfono físico, eval�
 la red y el firewall, y sólo si está autorizado establezca en la sesión
 `$env:FALCON_API_BIND='0.0.0.0'`, recree la API con `docker compose up -d` y
 configure en Expo `EXPO_PUBLIC_API_URL=http://<IP_LOCAL_ACTUAL>:3000` en su
-configuración local no versionada. La IP debe ser la actual del equipo. Para
-Render utilice `EXPO_PUBLIC_API_URL=https://<HOST_RENDER_ASIGNADO>`. Estos
-marcadores no son URLs de despliegue reales. Reinicie Metro tras cambiar la URL.
+configuración local no versionada. La IP debe ser la actual del equipo. Para una futura URL Render HTTPS será necesario adaptar y probar primero
+`normalizeApiUrl`: actualmente acepta únicamente `http://<IPv4>:<puerto>`.
+No existe una URL de despliegue verificada. Reinicie Metro tras cambiar la URL.
 
 ```powershell
 docker compose stop
@@ -1020,11 +1020,9 @@ Ajuste el puerto si la API usa otro. Para el modo PostgreSQL local, configure
 API; nunca se introduce en Expo.
 
 En Web, la sesión se conserva sólo en memoria: al recargar hay que iniciar sesión
-otra vez. iOS y Android siguen usando SecureStore. Expo SQLite en Web requiere
-WASM y cabeceras COOP/COEP, configuradas para el servidor Metro local. Su soporte
-Web es experimental y no implementa transacciones exclusivas; actualmente la
-sincronización puede mostrar desconexión aunque la API responda. No se debe
-considerar validado el funcionamiento offline de Web.
+otra vez. iOS y Android siguen usando SecureStore. Web utiliza los datos de la API en memoria y no ofrece sincronización SQLite
+o cola offline. La sesión se pierde al recargar. La configuración Metro mantiene
+WASM y cabeceras COOP/COEP; el cambio Web se comprobó en Edge con sesión simulada y API sintética. No se debe considerar validado el funcionamiento offline Web.
 
 Para detener sólo la API del modo local, conservando bases y volúmenes, vuelva a
 establecer las variables de la sesión y ejecute:
@@ -1036,3 +1034,24 @@ docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
 La descarga PDF Web fue probada en Edge mediante una sesión de prueba simulada y
 una API real conectada a una base Docker sintética. La autorización sigue en la
 API; sin token devuelve 401. La prueba no usó reportes de `falcon_db`.
+
+Para comprobar salud y registros de cualquiera de las modalidades Docker, con las
+mismas variables de la sesión que se usaron al iniciar:
+
+```powershell
+# A: base Docker aislada
+docker compose ps
+docker compose logs --tail 100 api
+docker compose exec db pg_isready -U falcon_demo -d falcon_docker_demo
+curl.exe -i http://127.0.0.1:3000/health
+curl.exe -i http://127.0.0.1:3000/health/db
+docker compose stop
+# B: base PostgreSQL local; ajuste el puerto si lo configuró
+docker compose -f compose.yaml -f compose.local-postgres.yaml ps
+docker compose -f compose.yaml -f compose.local-postgres.yaml logs --tail 100 api
+curl.exe -i http://127.0.0.1:3000/health/db
+docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
+```
+
+Estos comandos `stop` conservan volúmenes; no use `docker compose down -v`.
+Render construye el backend desde `backend/Dockerfile`; no ejecuta Compose.

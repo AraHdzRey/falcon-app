@@ -1,0 +1,76 @@
+# Manual técnico FALCÓN
+
+**Versión:** integración etapas 1–7 · **Alcance:** desarrollo y demo con datos sintéticos.
+La rama canónica es `integration/falcon-unified-api`; compruebe el PR antes de asumir que esta entrega ya fue fusionada. La guía histórica solicitada `FALCON_Manual_Instalacion_Paso_a_Paso_Equipo(2).docx` no se encontró; no se usó como fuente.
+
+## Arquitectura
+
+```text
+Presentación: Expo 57 / React Native — Android, iOS y Web
+  Android/iOS: SecureStore + SQLite + outbox; Web: sesión y vista en memoria
+                    ↓ HTTP + JWT Bearer
+Negocio: Express + TypeScript — autenticación, roles, módulos y auditoría
+                    ↓ repositorios PostgreSQL
+Datos: PostgreSQL 18 — esquema canónico y migraciones 001–004
+```
+
+El teléfono no se conecta directamente a PostgreSQL. Docker ofrece API y base aislada o API conectada a PostgreSQL local. Render está preparado, no desplegado ni validado; su base demo sería independiente y sintética.
+
+## Componentes y versiones
+
+El repositorio contiene `backend/src`, `backend/tests`, `backend/migrations`, `frontend/src`, `frontend/tests`, `docs/`, `compose.yaml`, `compose.local-postgres.yaml` y `render.yaml`. Backend declara Node >=24 <25 y npm >=11 <12. Frontend declara Expo `~57.0.33`, React Native `0.86.3`, React `19.2.3`, SQLite y SecureStore. Véase [índice de documentación](README.md).
+
+En Windows instale Git, Node 24/npm 11, PostgreSQL 18 o Docker Desktop y Expo Go compatible; verifique con `git --version`, `node --version`, `npm --version`, `docker version` o `psql --version`. Desde cada carpeta ejecute `npm ci`. Los secretos se introducen localmente; nunca se versionan. Instrucciones completas y requisitos de red: [guía de demo](../README_DEMO_FALCON.md).
+
+## API, esquema y permisos
+
+La API está en `backend/src`, con Swagger `/docs`, OpenAPI `/openapi.json`, salud `/health` y `/health/db`. Se ejecuta con `npm run dev` o `npm run build` seguido de `npm start`. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` de al menos 64 caracteres, `HOST`, `PORT` y `CORS_ORIGINS`; `DATABASE_URL` es alternativa. El cliente usa `EXPO_PUBLIC_API_URL`, sin credenciales de BD; actualmente sólo acepta `http://<IPv4>:<puerto>`, por lo que una futura URL HTTPS Render requiere adaptación y pruebas.
+
+`001_auth.sql` crea identidad y roles; `002_offline_sync.sql`, Noticias y sincronización; `003_complaints_audit.sql`, quejas y auditoría; `004_falcon_te_escucha.sql` amplía el buzón sin borrar ni reasignar históricos. No edite migraciones aplicadas. Ejecute `npm run db:migrate` únicamente en la base autorizada. El seed normal puede sobrescribir datos: úselo sólo en un entorno desechable con autorización.
+
+JWT Bearer se verifica junto con cuenta, sesión y rol vigente. Colaboradores consultan directorio, Noticias y sus reportes identificados; `editor_noticias` gestiona Noticias; `administrador` accede al dashboard agregado y bandeja/PDF. Ser TI no concede automáticamente ese rol. La API audita operaciones. La distribución empresarial de acceso al buzón y escalamiento aún requiere aprobación.
+
+Android/iOS usan SQLite y outbox para operaciones admitidas; las bajas de Noticias se propagan al sincronizar. Web consulta la API en línea y mantiene una vista temporal en memoria, sin cola offline; al recargar debe iniciar sesión. El PDF usa Bearer, no tickets públicos: Web descarga Blob temporal; iOS/Android usan caché privada y compartir. Validación física nativa pendiente.
+
+## Docker: dos modalidades
+
+Antes de comenzar, configure en PowerShell `FALCON_DOCKER_DB_PASSWORD`, `FALCON_DOCKER_JWT_SECRET` y, sólo para el seed aislado, `DEMO_PASSWORD` mediante entrada oculta como explica la [guía de demo](../README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación). No imprima ni escriba secretos en Git.
+
+**A. Aislado:** `compose.yaml` ejecuta API y PostgreSQL como servicios separados; la base `falcon_docker_demo` usa volumen `falcon_demo_data`, no publica el puerto 5432 y la API usa `db:5432`.
+
+```powershell
+docker compose config --quiet
+docker compose build
+docker compose up -d
+docker compose exec api node dist/scripts/migrate.js
+docker compose run --rm --no-deps -e DEMO_PASSWORD -e FALCON_DOCKER_SEED=YES api node dist/scripts/seed-docker.js
+docker compose ps
+docker compose exec db pg_isready -U falcon_demo -d falcon_docker_demo
+docker compose logs --tail 100 api
+curl.exe -i http://127.0.0.1:3000/health
+curl.exe -i http://127.0.0.1:3000/health/db
+docker compose stop
+```
+
+El seed sintético rechaza una base con datos y no se repite automáticamente. El puerto API puede cambiar con `FALCON_API_PORT`; por defecto se publica sólo en `127.0.0.1`. Para LAN se requiere autorización y `FALCON_API_BIND` adecuado.
+
+**B. PostgreSQL local:** `compose.local-postgres.yaml` sobre el archivo base configura `host.docker.internal:5432/falcon_db`; no arranca la base Docker ni ejecuta migraciones o seed. Configure `FALCON_LOCAL_DB_USER` y `FALCON_LOCAL_DB_PASSWORD` por entrada oculta; `FALCON_DOCKER_DB_PASSWORD` es exigida por interpolación aunque no se use en este modo.
+
+```powershell
+docker compose -f compose.yaml -f compose.local-postgres.yaml config --quiet
+docker compose -f compose.yaml -f compose.local-postgres.yaml up -d --no-deps api
+docker compose -f compose.yaml -f compose.local-postgres.yaml ps
+docker compose -f compose.yaml -f compose.local-postgres.yaml logs --tail 100 api
+curl.exe -i http://127.0.0.1:3000/health/db
+docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
+```
+
+`stop` conserva los volúmenes. No use `docker compose down -v`. No cambie firewall, `pg_hba.conf` ni escucha de PostgreSQL sin autorización. Si la conexión falla, compruebe servicio, credenciales y conectividad desde Docker antes de cualquier ajuste.
+
+## Render, pruebas y mantenimiento
+
+Render usaría `backend/Dockerfile` y PostgreSQL propio mediante URL interna; **no ejecuta Docker Compose**. `render.yaml` selecciona planes gratuitos y prohíbe acceso externo inicialmente. El inicializador externo exige URL y base demo exactas, TLS verificado y base vacía; no se ha probado en Render. Su proxy y TLS interno requieren validación antes de exponer la demo. Véase el procedimiento y límites en la [guía de demo](../README_DEMO_FALCON.md#render-propuesta-no-desplegada).
+
+En backend: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`; en frontend: `npm run typecheck`, `npm run lint`, `npm test`, `npm run web`. No confunda pruebas omitidas o mocks con integración real. Hay evidencia previa de Docker aislado, lectura de `falcon_db` y PDF sintético en Edge; Android/iOS y A/B/C físicos, Render y sus controles reales siguen pendientes.
+
+Antes de mantenimiento, acuerde respaldo y restauración en una copia aislada; no borre volúmenes ni use `db:reset` sobre bases compartidas. Ante 401 revise sesión; 403, rol vigente; `/health/db` 503, conectividad y configuración sin mostrar contraseñas. Ante fallos Web revise `EXPO_PUBLIC_API_URL`, CORS y conexión. Los ocho avisos moderados de `minimatch` y paquetes transitivos de herramientas constan en la [integración](../README_INTEGRACION_FALCON.md).

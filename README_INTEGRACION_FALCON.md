@@ -5,7 +5,7 @@ su PR hacia `integration/falcon-unified-api`. La presencia de esta guía no
 demuestra por sí sola que el PR ya se haya fusionado: comprueba su estado y el
 HEAD remoto antes de usar la rama canónica.
 
-## Cinco etapas y trazabilidad
+## Siete etapas y trazabilidad
 
 | Etapa | Contenido | Commit local | Atribución registrada |
 | --- | --- | --- | --- |
@@ -14,6 +14,8 @@ HEAD remoto antes de usar la rama canónica.
 | 3 | Listado, búsqueda y gestión móvil de Noticias | `af0fdfb` | Emiliano; fuentes `7fc4cb7`, `9a50b8e` |
 | 4 | Backend de Falcón te escucha, históricos y PDF seguro | `adde968` | Emiliano; `6eb3b37`, fixes `beb53bd`, `048b24d` |
 | 5 | Buzón móvil, históricos y PDF autenticado | `3fb402c` | Emiliano y Araceli; `bcae9b4`, fix `76a932c` |
+| 6 | Dashboard administrativo | `929e031` | Integración de Antonio; diseño de Ara |
+| 7 | Docker, Render preparado y Web | `ca2bbac`, `459c14b`, `9ccae78` | Integración de Antonio; trabajos anteriores conservados |
 
 Los commits de integración seleccionan y adaptan código de las ramas fuente;
 las atribuciones y referencias se registran en sus mensajes. No son fusiones
@@ -87,8 +89,9 @@ base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
   gratuita no ofrece shell ni jobs puntuales. La configuración de un salto del
   proxy tiene pruebas simuladas; su topología y límite deben validarse en Render
   antes de exponer la demo. Render no se ha desplegado ni verificado. En Web,
-  la sesión vive sólo en memoria y la sincronización SQLite queda pendiente: la
-  transacción exclusiva usada por el proyecto no es compatible con Web.
+  la sesión vive sólo en memoria y opera en línea mediante la API sin cola ni
+  SQLite offline. Edge mostró EN LÍNEA y PDF HTTP 200 con sesión simulada y
+  backend sintético aislado; no sustituye las pruebas físicas.
 
 Las instrucciones, límites y riesgos se encuentran en la
 [guía de demostración](README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación).
@@ -183,3 +186,25 @@ El [índice `docs/`](docs/README.md) reúne materiales con distintos estados:
 
 Si una guía histórica contradice el código o esta integración, verifica su
 fecha, el estado del PR y el contrato OpenAPI antes de tomarla como vigente.
+
+## Auditoría de dependencias (consulta de esta revisión)
+
+`npm audit` en frontend reportó ocho paquetes moderados: `minimatch@10.2.6`,
+`expo`, `@expo/fingerprint`, y cinco paquetes `@typescript-eslint`
+(`eslint-plugin`, `parser`, `type-utils`, `typescript-estree`, `utils`).
+Son cadenas transitivas de Expo/fingerprint y herramientas de lint; el aviso
+[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
+describe consumo excesivo de CPU/memoria ante patrones glob controlados por un
+atacante. No se identificó una ruta de patrones de usuario desde la API en la
+revisión acotada, pero eso no demuestra ausencia de riesgo en cualquier uso.
+`npm audit --omit=dev` aún reporta tres paquetes (`expo`, fingerprint y minimatch)
+en el árbol declarado de producción; el backend `--omit=dev` reportó cero.
+No se aplicó `npm audit fix`: la reparación propuesta por npm cambia de versión
+mayor Expo y `minimatch` corregido 11.0.1 queda fuera de los rangos `^10`
+actuales. Revisar actualizaciones compatibles del SDK 57/fingerprint y
+TypeScript-ESLint antes de producción; no procesar repositorios o patrones no
+confiables en herramientas de construcción mientras persista el aviso.
+
+El cliente móvil actual valida `EXPO_PUBLIC_API_URL` como `http://<IPv4>:<puerto>`;
+una futura URL HTTPS de Render requiere adaptar y probar ese contrato antes de
+declarar conectividad móvil con Render.
