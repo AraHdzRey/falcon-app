@@ -1,5 +1,7 @@
 # Base de datos FALCÓN
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 ## Arquitectura y alcance
 
 PostgreSQL es la fuente central de verdad y sólo recibe conexiones de la API

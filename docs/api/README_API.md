@@ -1,5 +1,7 @@
 # FALCÓN Local API
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 API REST de Node.js, TypeScript y Express para el piloto académico local.
 
 ## Direcciones

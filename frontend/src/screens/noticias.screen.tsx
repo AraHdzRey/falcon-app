@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -265,8 +266,9 @@ export default function NoticiasScreen({
               <Text style={styles.modalTitulo}>Nueva noticia</Text>
               {!isOnline && (
                 <Text style={styles.avisoOffline}>
-                  Sin conexión: se guardará en tu dispositivo y se sincronizará
-                  automáticamente al recuperar la red.
+                  {Platform.OS === 'web'
+                    ? 'Sin conexión: para publicar necesitas recuperar la conexión.'
+                    : 'Sin conexión: se guardará en tu dispositivo y se sincronizará automáticamente al recuperar la red.'}
                 </Text>
               )}
 

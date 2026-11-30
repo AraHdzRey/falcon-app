@@ -10,6 +10,7 @@ export interface FalconConfig {
     database: string;
     user: string;
     password: string;
+    ssl?: { rejectUnauthorized: true };
   };
   jwtSecret: string;
   corsOrigins: string[];
@@ -51,17 +52,33 @@ export const loadConfig = (): FalconConfig => {
     throw new Error('JWT_SECRET debe contener al menos 64 caracteres');
   }
 
+  let databaseUrl: FalconConfig['databaseUrl'];
+  const rawUrl = process.env.DATABASE_URL?.trim();
+  const sslMode = process.env.DB_SSL_MODE?.trim() || 'disable';
+  if (!['disable', 'verify-full'].includes(sslMode)) throw new Error('DB_SSL_MODE debe ser disable o verify-full');
+  if (rawUrl) {
+    let parsed: URL;
+    try { parsed = new URL(rawUrl); } catch { throw new Error('DATABASE_URL inválida'); }
+    if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname || !parsed.username || !parsed.password || !parsed.pathname.slice(1) || parsed.search || parsed.hash) {
+      throw new Error('DATABASE_URL debe ser una URL PostgreSQL completa sin parámetros');
+    }
+    const port = parsed.port ? Number(parsed.port) : 5432;
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('DATABASE_URL contiene un puerto inválido');
+    try {
+      databaseUrl = { host: parsed.hostname, port, database: decodeURIComponent(parsed.pathname.slice(1)),
+        user: decodeURIComponent(parsed.username), password: decodeURIComponent(parsed.password) };
+    } catch { throw new Error('DATABASE_URL contiene codificación inválida'); }
+  } else {
+    databaseUrl = { host: process.env.DB_HOST?.trim() || '127.0.0.1', port: parsePort('DB_PORT', 5432),
+      database: process.env.DB_NAME?.trim() || 'falcon_db', user: process.env.DB_USER?.trim() || 'postgres', password: requireValue('DB_PASSWORD') };
+  }
+  if (sslMode === 'verify-full') databaseUrl.ssl = { rejectUnauthorized: true };
+
   return {
     nodeEnv: nodeEnv as FalconConfig['nodeEnv'],
     host,
     port: parsePort('PORT', 3000),
-    databaseUrl: {
-      host: process.env.DB_HOST?.trim() || '127.0.0.1',
-      port: parsePort('DB_PORT', 5432),
-      database: process.env.DB_NAME?.trim() || 'falcon_db',
-      user: process.env.DB_USER?.trim() || 'postgres',
-      password: requireValue('DB_PASSWORD'),
-    },
+    databaseUrl,
     jwtSecret,
     corsOrigins: (process.env.CORS_ORIGINS || '')
       .split(',')

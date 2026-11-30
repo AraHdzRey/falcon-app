@@ -295,6 +295,19 @@ export const listNews = async (
   return body.items.map(adaptNewsItem);
 };
 
+export const createNewsOnline = async (token: string, payload: NewsFormInput): Promise<NewsItem> => {
+  const validated = validateNewsForm(payload.title, payload.body);
+  if (!validated.ok) throw new Error(validated.error);
+  const response = await apiFetch(`${apiBaseUrl()}/news`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(validated.value),
+  });
+  const body = await readJson(response);
+  if (!response.ok) throw new Error(readErrorMessage(body, 'No se pudo publicar la noticia.'));
+  if (typeof body !== 'object' || body === null || !('news' in body) || !isNewsApiItem(body.news)) throw new Error('La API devolvió una noticia inválida.');
+  return adaptNewsItem(body.news);
+};
+
 export const updateNews = async (
   token: string,
   id: string,

@@ -1,11 +1,15 @@
 # FALCÓN — GUÍA OBLIGATORIA PARA TODO EL EQUIPO
 
+> [Índice principal](README.md) · [Demo y Docker](README_DEMO_FALCON.md) · [Render](README_RENDER_FALCON.md) · [Manual de usuario](docs/MANUAL_USUARIO_FALCON.md)
+
+La entrega propuesta está en `release/falcon-etapas-6-7` (PR #10); verifica su estado antes de usar la rama canónica. Web funciona sólo en línea; Android/iOS conservan SQLite/outbox para operaciones admitidas. La base demo de Render es independiente de `falcon_db` local.
+
 Este documento explica de forma directa cómo trabajar en Proyecto FALCÓN.
 
 Antes de modificar código, base de datos, frontend o backend, leer este archivo completo.
 
 > [!IMPORTANT]
-> Para el estado de las cinco etapas, pruebas y pendientes consulta
+> Para el estado de las siete etapas, pruebas y pendientes consulta
 > [README_INTEGRACION_FALCON.md](README_INTEGRACION_FALCON.md). La integración
 > se revisa mediante PR hacia `integration/falcon-unified-api`; comprueba el
 > HEAD remoto antes de iniciar trabajo nuevo.
@@ -20,6 +24,18 @@ Los históricos anónimos se conservan; no se aceptan nuevos reportes anónimos.
 El seed de desarrollo modifica registros sintéticos existentes, sus roles,
 contraseñas y versiones. Úsalo solo en una base de desarrollo desechable o
 tras revisar su impacto; no lo ejecutes automáticamente sobre datos ajenos.
+
+## Estado integrado de las etapas 6–7
+
+El administrador autorizado dispone de un dashboard con indicadores agregados y
+accesos a módulos. El equipo dispone de Docker aislado y un modo alternativo de
+API Docker con PostgreSQL local; véanse los [comandos de demo](README_DEMO_FALCON.md)
+y el [manual técnico](docs/MANUAL_TECNICO_FALCON.md). No aplique migraciones ni
+seed automáticamente sobre `falcon_db`. Render está preparado, no validado ni
+desplegado por esta entrega. En Web se usa la API en línea y la sesión sólo vive
+en memoria; Android/iOS conservan SQLite, outbox y SecureStore. El PDF exige JWT
+y permisos vigentes. Las pruebas físicas y las decisiones empresariales del
+buzón siguen pendientes. Consulte también el [manual de usuario](docs/MANUAL_USUARIO_FALCON.md).
 
 ---
 

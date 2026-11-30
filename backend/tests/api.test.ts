@@ -168,6 +168,11 @@ const otherUserComplaintView: ComplaintView = {
 };
 
 class FakeModulesRepository implements ModulesRepository {
+  async getAdminDashboard() {
+    return { news: { published: 2, retired: 1 }, directory: { active: 4 },
+      complaints: { open: 1, inProgress: 2, resolved: 3, closed: 0,
+        severity: { low: 1, medium: 2, high: 3, critical: 0, unclassified: 0 } } };
+  }
   complaintActor: SessionUser | null | undefined;
   lastCreatedComplaintInput: CreateComplaintInput | null = null;
   lastComplaintFilters: ComplaintFilters | undefined;
@@ -445,7 +450,7 @@ class FakeModulesRepository implements ModulesRepository {
   }
 }
 
-const setup = () => {
+const setup = (trustRenderProxy = false) => {
   const repository = new FakeRepository();
   const modulesRepository = new FakeModulesRepository();
   repository.newsProvider = () => modulesRepository.newsItems;
@@ -457,9 +462,59 @@ const setup = () => {
     modulesRepository,
     tokens,
     corsOrigins: ['http://localhost:8081'],
+    trustRenderProxy,
   });
   return { app, repository, modulesRepository, tokens };
 };
+
+test('proxy Render: cabeceras falsificadas no evaden el límite de login', async () => {
+  const { app } = setup(true);
+  for (let i = 0; i < 5; i++) {
+    const response = await request(app).post('/auth/login')
+      .set('X-Forwarded-For', `198.51.100.${i + 1}, 203.0.113.7`)
+      .send({ employeeId: '', password: '' });
+    assert.equal(response.status, 400);
+  }
+  const blocked = await request(app).post('/auth/login')
+    .set('X-Forwarded-For', '192.0.2.99, 203.0.113.7')
+    .send({ employeeId: '', password: '' });
+  assert.equal(blocked.status, 429);
+  const other = await request(app).post('/auth/login')
+    .set('X-Forwarded-For', '198.51.100.1, 203.0.113.8')
+    .send({ employeeId: '', password: '' });
+  assert.equal(other.status, 400);
+});
+
+test('CORS permite Bearer para PDF solo desde el origen web autorizado', async () => {
+  const { app } = setup();
+  const allowed = await request(app).options('/admin/complaints/report.pdf')
+    .set('Origin', 'http://localhost:8081').set('Access-Control-Request-Method', 'GET')
+    .set('Access-Control-Request-Headers', 'authorization');
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers['access-control-allow-origin'], 'http://localhost:8081');
+  assert.match(String(allowed.headers['access-control-allow-headers']), /authorization/i);
+  const forbidden = await request(app).options('/admin/complaints/report.pdf')
+    .set('Origin', 'https://untrusted.example').set('Access-Control-Request-Method', 'GET');
+  assert.equal(forbidden.headers['access-control-allow-origin'], undefined);
+});
+
+test('dashboard solo permite administrador vigente y devuelve únicamente indicadores', async () => {
+  const { app, repository, tokens } = setup();
+  const token = tokens.sign({ userId: 10, tokenVersion: 0 });
+  assert.equal((await request(app).get('/admin/dashboard')).status, 401);
+  assert.equal((await request(app).get('/admin/dashboard').set('Authorization', `Bearer ${token}`)).status, 403);
+  repository.sessionUser = { ...collaborator, role: 'editor_noticias' };
+  assert.equal((await request(app).get('/admin/dashboard').set('Authorization', `Bearer ${token}`)).status, 403);
+  repository.sessionUser = { ...collaborator, role: 'administrador' };
+  const response = await request(app).get('/admin/dashboard').set('Authorization', `Bearer ${token}`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.equal(response.body.summary.complaints.inProgress, 2);
+  assert.equal(response.body.summary.news.retired, 1);
+  assert.equal(JSON.stringify(response.body).includes('folio'), false);
+  repository.sessionUser = null;
+  assert.equal((await request(app).get('/admin/dashboard').set('Authorization', `Bearer ${token}`)).status, 401);
+});
 
 test('GET /health responde 200', async () => {
   const { app } = setup();

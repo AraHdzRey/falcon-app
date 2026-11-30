@@ -16,6 +16,7 @@ const app = createApp({
   modulesRepository,
   tokens: createTokenService(config.jwtSecret),
   corsOrigins: config.corsOrigins,
+  trustRenderProxy: config.nodeEnv === 'production' && process.env.FALCON_RENDER_PROXY === '1',
 });
 
 // Physical Expo clients reach the development API through the active LAN address.
@@ -26,7 +27,7 @@ const server = app.listen(config.port, listenHost, () => {
   console.log(
     `FALCÓN Local API escuchando en http://${listenHost}:${config.port}`,
   );
-  console.log('PostgreSQL configurado exclusivamente en el host local');
+  console.log('Conexión PostgreSQL configurada');
 });
 
 const shutdown = (signal: string) => {

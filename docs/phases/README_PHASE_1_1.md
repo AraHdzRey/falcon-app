@@ -1,5 +1,7 @@
 # Fase 1.1 — API modular unificada
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 ## Resultado
 
 La aplicación utiliza una sola API Express/TypeScript en `:3000`, PostgreSQL

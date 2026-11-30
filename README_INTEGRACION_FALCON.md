@@ -1,11 +1,13 @@
 # FALCÓN — Integración, evidencia y pendientes
 
-Este documento describe el contenido propuesto de `integration/falcon-next` y
+[Índice principal](README.md) · [Guía Render](README_RENDER_FALCON.md) · [Manual técnico](docs/MANUAL_TECNICO_FALCON.md)
+
+Este documento describe el contenido propuesto de `release/falcon-etapas-6-7` y
 su PR hacia `integration/falcon-unified-api`. La presencia de esta guía no
 demuestra por sí sola que el PR ya se haya fusionado: comprueba su estado y el
 HEAD remoto antes de usar la rama canónica.
 
-## Cinco etapas y trazabilidad
+## Siete etapas y trazabilidad
 
 | Etapa | Contenido | Commit local | Atribución registrada |
 | --- | --- | --- | --- |
@@ -14,6 +16,8 @@ HEAD remoto antes de usar la rama canónica.
 | 3 | Listado, búsqueda y gestión móvil de Noticias | `af0fdfb` | Emiliano; fuentes `7fc4cb7`, `9a50b8e` |
 | 4 | Backend de Falcón te escucha, históricos y PDF seguro | `adde968` | Emiliano; `6eb3b37`, fixes `beb53bd`, `048b24d` |
 | 5 | Buzón móvil, históricos y PDF autenticado | `3fb402c` | Emiliano y Araceli; `bcae9b4`, fix `76a932c` |
+| 6 | Dashboard administrativo | `929e031` | Integración de Antonio; diseño de Ara |
+| 7 | Docker, Render preparado y Web | `ca2bbac`, `459c14b`, `9ccae78` | Integración de Antonio; trabajos anteriores conservados |
 
 Los commits de integración seleccionan y adaptan código de las ramas fuente;
 las atribuciones y referencias se registran en sus mensajes. No son fusiones
@@ -68,6 +72,56 @@ base desechable. Detalles en [la guía de demo](README_DEMO_FALCON.md).
 
 ## Evidencia y límites
 
+### Etapa 7: Docker y Render
+
+- **Implementado:** Dockerfile de API, Compose con PostgreSQL aislado y volumen,
+  comprobaciones de salud, soporte `DATABASE_URL` y seed limitado a una base
+  Docker vacía, modo opcional para PostgreSQL local y descarga PDF Web con
+  Bearer. No se ejecutan migraciones ni seed automáticamente.
+- **Probado:** suites de backend y frontend; Compose y build Docker; en una base
+  Docker aislada, migraciones 001–004, seed sintético, endpoints y persistencia
+  tras reiniciar. También se verificó una conexión autenticada de sólo lectura
+  desde un contenedor al PostgreSQL local, sin cambios en esa base. El volumen
+  de prueba se conserva. La API Docker se validó también con `falcon_db`
+  mediante una transacción de sólo lectura. En Edge se abrió un PDF sintético
+  con sesión simulada y API real aislada.
+- **Preparado:** blueprint para un servicio web y PostgreSQL en Render; la
+  conexión interna propuesta no usa TLS y el JWT se configura como secreto.
+- **Pendiente:** probar el inicializador externo sobre una base demo Render real. La capa
+  gratuita no ofrece shell ni jobs puntuales. La configuración de un salto del
+  proxy tiene pruebas simuladas; su topología y límite deben validarse en Render
+  antes de exponer la demo. El estado de un despliegue Render existente no se ha verificado en esta revisión. En Web,
+  la sesión vive sólo en memoria y opera en línea mediante la API sin cola ni
+  SQLite offline. Edge mostró EN LÍNEA y PDF HTTP 200 con sesión simulada y
+  backend sintético aislado; no sustituye las pruebas físicas.
+
+Las instrucciones, límites y riesgos se encuentran en la
+[guía de demostración](README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación).
+
+### Etapa 6: panel administrativo
+
+El inicio de un usuario con rol `administrador` presenta indicadores agregados
+de Noticias publicadas y retiradas, colaboradores activos y reportes por estado
+y gravedad, con accesos a Noticias, Falcón te escucha, directorio y perfil.
+`GET /admin/dashboard` exige Bearer vigente y rol `administrador`, responde
+`{ status, summary: { news, complaints, directory } }` y no entrega detalles
+de reportes. Los conteos se calculan en PostgreSQL; el cliente no los guarda
+en SQLite. Si no están disponibles, muestra el estado correspondiente y permite
+reintentar. La pertenencia a TI no concede acceso por sí sola.
+
+La navegación autenticada tiene ocho estados principales para los perfiles
+existentes: inicio, directorio, perfil de colaborador, noticias, detalle de
+noticia, Falcón te escucha, perfil propio y más. El administrador ve el panel
+en inicio; los accesos y acciones dentro de cada módulo dependen de su rol.
+El inicio de sesión es una pantalla independiente sin autenticar. Los subflujos
+y las ventanas de los módulos no están contados como estados principales.
+La validación física Android/iOS sigue pendiente.
+
+Validación de esta etapa: frontend typecheck y lint PASS, 41 pruebas PASS;
+backend typecheck, lint y build PASS, 34 pruebas PASS y 5 omitidas en la
+suite normal. La consulta agregada del dashboard pasó además una prueba
+PostgreSQL real en una base temporal aislada, que se eliminó al finalizar.
+
 En la validación local de los cinco commits se obtuvieron backend typecheck,
 lint y build PASS; backend **33 PASS / 0 FAIL / 4 SKIP** en la suite normal; y
 frontend **38 PASS / 0 FAIL**, con typecheck y lint PASS. Las pruebas de
@@ -114,8 +168,8 @@ director sin esa comprobación.
    recuperación antes de usar datos reales.
 6. Recalcular horas, avance verificable, ruta crítica, holgura y costos con
    evidencia del equipo; validar depreciación y supuestos antes de publicarlos.
-7. Diseñar el dashboard general y demás funcionalidades pendientes en etapas
-   separadas, tras acordar alcance y permisos.
+7. Validar físicamente el dashboard y acordar con la empresa el alcance y los
+   permisos de las funcionalidades administrativas pendientes.
 
 ## Dónde está la documentación
 
@@ -134,3 +188,33 @@ El [índice `docs/`](docs/README.md) reúne materiales con distintos estados:
 
 Si una guía histórica contradice el código o esta integración, verifica su
 fecha, el estado del PR y el contrato OpenAPI antes de tomarla como vigente.
+
+## Auditoría de dependencias (consulta de esta revisión)
+
+`npm audit` en frontend reportó ocho paquetes moderados: `minimatch@10.2.6`,
+`expo`, `@expo/fingerprint`, y cinco paquetes `@typescript-eslint`
+(`eslint-plugin`, `parser`, `type-utils`, `typescript-estree`, `utils`).
+Son cadenas transitivas de Expo/fingerprint y herramientas de lint; el aviso
+[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
+describe consumo excesivo de CPU/memoria ante patrones glob controlados por un
+atacante. No se identificó una ruta de patrones de usuario desde la API en la
+revisión acotada, pero eso no demuestra ausencia de riesgo en cualquier uso.
+`npm audit --omit=dev` aún reporta tres paquetes (`expo`, fingerprint y minimatch)
+en el árbol declarado de producción; el backend `--omit=dev` reportó cero.
+No se aplicó `npm audit fix`: la reparación propuesta por npm cambia de versión
+mayor Expo y `minimatch` corregido 11.0.1 queda fuera de los rangos `^10`
+actuales. Revisar actualizaciones compatibles del SDK 57/fingerprint y
+TypeScript-ESLint antes de producción; no procesar repositorios o patrones no
+confiables en herramientas de construcción mientras persista el aviso.
+
+El cliente móvil actual valida `EXPO_PUBLIC_API_URL` como `http://<IPv4>:<puerto>`;
+una futura URL HTTPS de Render requiere adaptar y probar ese contrato antes de
+declarar conectividad móvil con Render.
+
+Consulta npm de esta revisión, sin instalar cambios: `expo@57.0.34` declara
+`@expo/fingerprint ^0.20.17`, cuya versión 0.20.17 aún declara `minimatch
+^10.2.6`; por tanto, ese parche de Expo por sí solo no demuestra resolver el
+aviso. `@typescript-eslint/typescript-estree@8.74.0` declara `minimatch
+^11.0.1`, opción a evaluar dentro de los rangos del proyecto con pruebas
+completas. Ninguna actualización se aplicó ni se afirma que todas las cadenas
+dejen de estar afectadas.

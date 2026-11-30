@@ -1,5 +1,7 @@
 # Fases implementadas de Proyecto FALCÓN
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 | Fase | Alcance | Estado | Guía |
 | --- | --- | --- | --- |
 | 0.9 | Arquitectura local, autenticación, API y funcionamiento offline-first | Implementada y validada automáticamente; validación física pendiente | [README_PHASE_0_9.md](README_PHASE_0_9.md) |

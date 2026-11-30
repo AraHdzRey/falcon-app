@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { canShowAdminDashboard, DashboardError, fetchAdminDashboard, parseDashboardSummary } from '../src/features/admin/dashboard';
+
+const summary = { news: { published: 2, retired: 1 }, directory: { active: 12 },
+  complaints: { open: 1, inProgress: 2, resolved: 3, closed: 0,
+    severity: { low: 1, medium: 2, high: 2, critical: 0, unclassified: 1 } } };
+
+test('solo administrador accede a la navegación del dashboard', () => {
+  assert.equal(canShowAdminDashboard('administrador'), true);
+  for (const role of ['colaborador', 'editor_noticias', 'capital_humano', 'TI', '']) assert.equal(canShowAdminDashboard(role), false);
+});
+
+test('valida indicadores reales, incluyendo cero y clasificación desconocida', () => {
+  assert.deepEqual(parseDashboardSummary({ summary }), summary);
+  assert.throws(() => parseDashboardSummary({ summary: { ...summary, news: { published: -1 } } }), DashboardError);
+  assert.throws(() => parseDashboardSummary({ summary: { ...summary, complaints: { ...summary.complaints, severity: {} } } }), DashboardError);
+});
+
+test('dashboard usa Bearer y distingue sesión revocada, permisos y fallo de red', async () => {
+  const original = globalThis.fetch;
+  const originalUrl = process.env.EXPO_PUBLIC_API_URL;
+  process.env.EXPO_PUBLIC_API_URL = 'http://192.0.2.1:3000';
+  try {
+    let status = 200;
+    globalThis.fetch = async (input, init) => {
+      assert.equal(String(input).endsWith('/admin/dashboard'), true);
+      assert.equal(String(input).includes('dummy-token'), false);
+      assert.equal((init?.headers as Record<string, string>).Authorization, 'Bearer dummy-token');
+      return new Response(JSON.stringify({ summary }), { status });
+    };
+    assert.deepEqual(await fetchAdminDashboard('dummy-token'), summary);
+    status = 401;
+    await assert.rejects(fetchAdminDashboard('dummy-token'), (error: unknown) => error instanceof DashboardError && error.kind === 'session');
+    status = 403;
+    await assert.rejects(fetchAdminDashboard('dummy-token'), (error: unknown) => error instanceof DashboardError && error.kind === 'permission');
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    await assert.rejects(fetchAdminDashboard('dummy-token'), (error: unknown) => error instanceof DashboardError && error.kind === 'network');
+  } finally {
+    globalThis.fetch = original;
+    if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+    else process.env.EXPO_PUBLIC_API_URL = originalUrl;
+  }
+});

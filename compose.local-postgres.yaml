@@ -1,0 +1,11 @@
+services:
+  db:
+    profiles: [container-db]
+  api:
+    depends_on: !reset {}
+    environment:
+      DB_HOST: host.docker.internal
+      DB_PORT: 5432
+      DB_NAME: falcon_db
+      DB_USER: ${FALCON_LOCAL_DB_USER:-postgres}
+      DB_PASSWORD: ${FALCON_LOCAL_DB_PASSWORD:?Configure FALCON_LOCAL_DB_PASSWORD}

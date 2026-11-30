@@ -1,5 +1,7 @@
 # FALCÓN — GUÍA DE DEMOSTRACIÓN Y ARRANQUE COMPLETO
 
+[Índice principal](README.md) · [Render](README_RENDER_FALCON.md) · [Manual técnico](docs/MANUAL_TECNICO_FALCON.md)
+
 Esta guía permite levantar una copia funcional de FALCÓN desde Git en una
 computadora Windows nueva. Está escrita para seguirse literalmente: copia cada
 comando, comprueba el resultado indicado y sólo entonces continúa.
@@ -120,7 +122,7 @@ Android se puede obtener una versión compatible desde
 [`expo.dev/go`](https://expo.dev/go). No actualices el proyecto sólo porque el
 teléfono tenga otra versión de Expo Go.
 
-## 1. Clonar el repositorio y elegir la rama oficial
+## 1. Clonar el repositorio y elegir la rama de entrega
 
 **COPIA:**
 
@@ -129,15 +131,15 @@ cd $HOME\Desktop
 git clone https://github.com/AraHdzRey/falcon-app.git
 cd falcon-app
 git fetch origin
-git switch integration/falcon-unified-api
-git pull --ff-only origin integration/falcon-unified-api
+git switch release/falcon-etapas-6-7
+git pull --ff-only origin release/falcon-etapas-6-7
 git branch --show-current
 ```
 
 **DEBES VER AL FINAL:**
 
 ```text
-integration/falcon-unified-api
+release/falcon-etapas-6-7
 ```
 
 **SI `falcon-app` YA EXISTE:** no vuelvas a clonar encima. Entra en esa carpeta,
@@ -647,8 +649,8 @@ La app móvil actual permite demostrar:
 
 Las pantallas del buzón existen en el código de esta integración. La
 validación física actual de estas pantallas y de compartir PDF en Android e iOS
-queda pendiente. La administración general y la auditoría pueden demostrarse
-mediante Swagger; no se presenta un dashboard administrativo general.
+queda pendiente. El dashboard administrativo muestra indicadores agregados y accesos rápidos;
+la auditoría puede consultarse mediante la API autorizada.
 
 Si aparece `NoRouteToHostException`, `Host unreachable` o `fetch failed`, no
 significa necesariamente que la contraseña sea incorrecta. Normalmente indica
@@ -842,3 +844,216 @@ dumps de bases de datos
 Antes de empezar la presentación, haz una ejecución completa del guion y
 conserva un plan sin red: capturas sanitizadas o video previamente autorizado,
 sin secretos ni información real.
+
+## Etapa 7: Docker local y Render (preparación)
+
+**Estado:** configuración preparada; consulte el informe de la etapa para saber si
+se pudo ejecutar Docker. El estado actual de Render no se ha verificado en esta revisión. No cree recursos ni active
+planes sin revisar costos, permisos y datos sintéticos con el equipo.
+
+### Docker en Windows
+
+Instale Docker Desktop siguiendo la [guía oficial](https://docs.docker.com/desktop/setup/install/windows-install/),
+inícielo y espere a que el motor Linux esté disponible. Desde la raíz del repo:
+
+```powershell
+docker version
+docker compose version
+```
+
+La base `falcon_docker_demo` vive en un contenedor independiente y en el volumen
+`falcon_demo_data`. La API se conecta al servicio `db`, no al PostgreSQL de Windows.
+El puerto 5432 no se publica. La API publica 3000 sólo en `127.0.0.1` por defecto.
+No se ejecutan migraciones ni seed automáticamente al iniciar contenedores.
+
+En PowerShell, establezca los secretos **en la sesión actual**, sin ponerlos en
+archivos versionados. Debe conservar la contraseña de la base por un medio seguro:
+si cambia mientras el volumen existe, PostgreSQL conservará la contraseña inicial.
+
+```powershell
+function Read-FalconSecret([string]$prompt) {
+  $secure = Read-Host $prompt -AsSecureString
+  $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+  try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+}
+$env:FALCON_DOCKER_DB_PASSWORD = Read-FalconSecret 'Contraseña nueva para PostgreSQL Docker'
+$env:FALCON_DOCKER_JWT_SECRET = Read-FalconSecret 'JWT_SECRET de al menos 64 caracteres'
+$env:DEMO_PASSWORD = Read-FalconSecret 'Contraseña sintética TI001 de 12 a 128 caracteres'
+docker compose config --quiet
+docker compose build
+docker compose up -d
+```
+
+En una base nueva, ejecute de forma explícita las migraciones oficiales y luego
+el seed sintético limitado a Docker. El seed **se niega** a ejecutarse si la base
+contiene colaboradores, usuarios, noticias, quejas o auditoría; no repita el seed
+sobre una base con datos. La migración crea el esquema y sus tablas:
+
+```powershell
+docker compose exec api node dist/scripts/migrate.js
+docker compose run --rm --no-deps -e DEMO_PASSWORD -e FALCON_DOCKER_SEED=YES api node dist/scripts/seed-docker.js
+docker compose exec db pg_isready -U falcon_demo -d falcon_docker_demo
+docker compose exec db psql -U falcon_demo -d falcon_docker_demo -c '\dt'
+curl.exe -i http://127.0.0.1:3000/health
+curl.exe -i http://127.0.0.1:3000/health/db
+```
+
+Swagger: `http://127.0.0.1:3000/docs`. Para conectar un teléfono físico, evalúe
+la red y el firewall, y sólo si está autorizado establezca en la sesión
+`$env:FALCON_API_BIND='0.0.0.0'`, recree la API con `docker compose up -d` y
+configure en Expo `EXPO_PUBLIC_API_URL=http://<IP_LOCAL_ACTUAL>:3000` en su
+configuración local no versionada. La IP debe ser la actual del equipo. Para una futura URL Render HTTPS será necesario adaptar y probar primero
+`normalizeApiUrl`: actualmente acepta únicamente `http://<IPv4>:<puerto>`.
+No existe una URL de despliegue verificada. Reinicie Metro tras cambiar la URL.
+
+```powershell
+docker compose stop
+docker compose start
+docker compose ps
+```
+
+`stop` y `start` conservan el volumen. No use `docker compose down -v` ni borre
+volúmenes sin autorización. Si falla el arranque, revise `docker compose ps` y
+`docker compose logs --tail 100 api`; no comparta secretos. Si falla el acceso a
+PostgreSQL tras cambiar la contraseña, use la contraseña original del volumen.
+Para reiniciar después de cerrar PowerShell, vuelva a definir los secretos antes
+de ejecutar `docker compose up -d`. El seed normal `db:seed` puede sobrescribir
+fixtures y no es el procedimiento de esta demo.
+
+### Render: configuración propuesta
+
+La plantilla `render.yaml` describe un Web Service Docker gratuito y PostgreSQL
+independiente gratuito con acceso externo bloqueado. La API usa la conexión
+interna `DATABASE_URL`, `HOST=0.0.0.0`, `PORT` de Render y `/health`. JWT_SECRET
+se captura como secreto en Render y debe tener al menos 64 caracteres; CORS se
+configura sólo para orígenes web autorizados. En la red privada de Render el
+blueprint usa `DB_SSL_MODE=disable`: **no cifra esa conexión interna**. Para TLS
+con verificación de certificado use `DB_SSL_MODE=verify-full` únicamente cuando
+la cadena de certificados sea confiable para Node. Render documenta que los
+certificados internos son autofirmados: no se desactiva la verificación para
+forzar TLS. Para esta demo sólo se permiten datos sintéticos.
+
+Antes de crear recursos confirme acceso al repositorio, disponibilidad de los
+planes y costos en su cuenta. El servicio gratuito puede suspenderse después de
+15 minutos de inactividad; PostgreSQL gratuito tiene 1 GB y caduca a los 30 días
+con un periodo de gracia documentado antes de su eliminación. La disponibilidad,
+cuotas y posibles cargos deben revisarse de nuevo al activar. Véanse [planes
+gratuitos](https://render.com/docs/free) y [precios](https://render.com/pricing).
+
+No hay migraciones ni seed automáticos en Render. La inicialización externa
+requiere autorización separada y una base nueva y vacía `falcon_render_demo`.
+En Networking habilite temporalmente únicamente la IP pública actual del equipo
+en CIDR /32, nunca acceso global; el blueprint usa `ipAllowList: []`. Tras la
+inicialización, elimine inmediatamente la regla temporal y confirme que la lista
+quede vacía. La conexión interna del servicio sigue disponible.
+
+En `backend/`, tras `npm ci` y `npm run build`, ejecute:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\initialize-render-demo.ps1
+```
+
+El script solicita en consola el host externo exacto del panel, la URL externa
+completa mediante entrada oculta, una contraseña sintética y una confirmación.
+Sólo acepta una URL de host PostgreSQL externo de Render coincidente y base
+`falcon_render_demo`; rechaza bases con tablas existentes. Verifica certificado
+y hostname mediante TLS, identidad y cifrado antes de escribir, aplica 001–004
+y el seed en una transacción y comprueba los conteos. Si falla, deténgase y revise
+el destino: no publique la URL ni los secretos. Este procedimiento no se ha
+probado aún contra Render real. El seed Docker incluido rechaza Render. No copie
+`falcon_db`, respaldos ni datos reales. Para recuperación, mantenga copias autorizadas de datos sintéticos y
+verifique un procedimiento de restauración aislado antes de depender del servicio;
+la instancia gratuita no sustituye una política de respaldos.
+
+El blueprint habilita un salto de proxy confiable exclusivamente en producción.
+Esto supone que Render añade la IP real al final de `X-Forwarded-For` y que no
+hay acceso directo al contenedor. Las pruebas automatizadas verifican ese modelo;
+antes de exponer la demo debe probarse en Render que los encabezados enviados por
+el cliente no permitan evadir el límite de login. Si la topología difiere, no
+se debe activar el despliegue hasta ajustar la configuración. El límite en
+memoria se reinicia al reiniciar la instancia.
+
+### Modo opcional: API Docker con PostgreSQL existente
+
+`compose.local-postgres.yaml` configura `DB_HOST=host.docker.internal` y
+`DB_NAME=falcon_db`; desactiva la dependencia del contenedor PostgreSQL y no
+aplica migraciones ni seeds. Este modo depende de que Docker Desktop pueda
+alcanzar el puerto del host y de que PostgreSQL y la autenticación autoricen la
+conexión. Si PostgreSQL escucha sólo en `127.0.0.1`, la conectividad desde un
+contenedor puede fallar. No cambie `listen_addresses`, `pg_hba.conf` ni el
+firewall sin una revisión y autorización separadas; prefiera el modo aislado.
+
+En una sesión PowerShell con la función `Read-FalconSecret` anterior:
+
+```powershell
+$env:FALCON_DOCKER_DB_PASSWORD = 'no-utilizada-en-este-modo'
+$env:FALCON_DOCKER_JWT_SECRET = Read-FalconSecret 'JWT_SECRET de al menos 64 caracteres'
+$env:FALCON_LOCAL_DB_PASSWORD = Read-FalconSecret 'Contraseña del PostgreSQL local'
+$env:FALCON_LOCAL_DB_USER = 'postgres'
+docker compose -f compose.yaml -f compose.local-postgres.yaml config --quiet
+docker compose -f compose.yaml -f compose.local-postgres.yaml up -d --no-deps api
+curl.exe -i http://127.0.0.1:3000/health/db
+```
+
+No ejecute migraciones ni seeds sobre la base existente desde este modo sin una
+instrucción expresa separada. Para PostgreSQL remoto compartido en Render se
+necesitan una base demo autorizada, `DATABASE_URL` interna, reglas de acceso y
+validación TLS/proxy; el estado remoto no se ha verificado en esta revisión.
+La descarga de PDF en Expo Web usa Bearer y una URL de objeto temporal; requiere
+que el origen Web esté en `CORS_ORIGINS`. Las pruebas físicas nativas pendientes
+no se sustituyen por las pruebas automatizadas.
+
+### Expo Web y validación local
+
+Las dependencias Web se instalan con `npm ci` desde `frontend/`. Con la API local
+activa y `CORS_ORIGINS` incluyendo `http://localhost:8081`, arranque desde
+`frontend/`:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL = 'http://127.0.0.1:33174'
+npm run web
+```
+
+Ajuste el puerto si la API usa otro. Para el modo PostgreSQL local, configure
+`FALCON_API_PORT=33174` y `CORS_ORIGINS=http://localhost:8081` antes del
+`docker compose ... up` descrito arriba. `http://127.0.0.1:33174/health` y
+`/health/db` deben devolver 200. La contraseña de la base se facilita sólo a la
+API; nunca se introduce en Expo.
+
+En Web, la sesión se conserva sólo en memoria: al recargar hay que iniciar sesión
+otra vez. iOS y Android siguen usando SecureStore. Web utiliza los datos de la API en memoria y no ofrece sincronización SQLite
+o cola offline. La configuración Metro mantiene
+WASM y cabeceras COOP/COEP; el cambio Web se comprobó en Edge con sesión simulada y API sintética. No se debe considerar validado el funcionamiento offline Web.
+
+Para detener sólo la API del modo local, conservando bases y volúmenes, vuelva a
+establecer las variables de la sesión y ejecute:
+
+```powershell
+docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
+```
+
+La descarga PDF Web fue probada en Edge mediante una sesión de prueba simulada y
+una API real conectada a una base Docker sintética. La autorización sigue en la
+API; sin token devuelve 401. La prueba no usó reportes de `falcon_db`.
+
+Para comprobar salud y registros de cualquiera de las modalidades Docker, con las
+mismas variables de la sesión que se usaron al iniciar:
+
+```powershell
+# A: base Docker aislada
+docker compose ps
+docker compose logs --tail 100 api
+docker compose exec db pg_isready -U falcon_demo -d falcon_docker_demo
+curl.exe -i http://127.0.0.1:3000/health
+curl.exe -i http://127.0.0.1:3000/health/db
+docker compose stop
+# B: base PostgreSQL local; ajuste el puerto si lo configuró
+docker compose -f compose.yaml -f compose.local-postgres.yaml ps
+docker compose -f compose.yaml -f compose.local-postgres.yaml logs --tail 100 api
+curl.exe -i http://127.0.0.1:3000/health/db
+docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
+```
+
+Estos comandos `stop` conservan volúmenes; no use `docker compose down -v`.
+Render construye el backend desde `backend/Dockerfile`; no ejecuta Compose.
