@@ -215,12 +215,16 @@ export const getAdministrativeStatusNote = (status: string): string | null =>
   status === 'RESOLVED' ? 'Atendido, pendiente de cierre formal' : null;
 
 export const DEFAULT_COMPLAINT_CATEGORIES: readonly ComplaintCategory[] = [
-  { code: 'AMBIENTE_LABORAL', name: 'Ambiente laboral' },
-  { code: 'PROCESOS', name: 'Procesos' },
-  { code: 'INFRAESTRUCTURA', name: 'Infraestructura' },
-  { code: 'SEGURIDAD', name: 'Seguridad' },
-  { code: 'OTRO', name: 'Otro' },
+  { code: 'COMEDOR', name: 'Comedor' },
+  { code: 'RESPONSABILIDAD_SOCIAL', name: 'Responsabilidad social' },
+  { code: 'SERVICIOS_INTERNOS', name: 'Servicios internos' },
+  { code: 'LIDERAZGO_TRATO', name: 'Liderazgo y trato' },
+  { code: 'CONDICIONES_LABORALES', name: 'Condiciones laborales' },
 ];
+
+/** Sólo se ofrecen categorías nuevas confirmadas como activas por la API. */
+export const selectableComplaintCategories = (available: readonly ComplaintCategory[]): ComplaintCategory[] =>
+  DEFAULT_COMPLAINT_CATEGORIES.filter((expected) => available.some((item) => item.code === expected.code));
 
 export const getComplaintTypeLabel = (type: ComplaintType | null): string => {
   if (type === null) return 'Sin clasificar (histórico)';

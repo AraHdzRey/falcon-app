@@ -31,6 +31,7 @@ import {
   COMPLAINT_SUBJECT_MAX_LENGTH,
   COMPLAINT_TYPE_OPTIONS,
   DEFAULT_COMPLAINT_CATEGORIES,
+  selectableComplaintCategories,
   getComplaintSeverityLabel,
   getComplaintStatusLabel,
   getAdministrativeStatusNote,
@@ -157,9 +158,7 @@ export default function FalconTeEscuchaScreen({
   );
 
   // Catálogo de categorías
-  const [categories, setCategories] = useState<ComplaintCategory[]>([
-    ...DEFAULT_COMPLAINT_CATEGORIES,
-  ]);
+  const [categories, setCategories] = useState<ComplaintCategory[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
 
@@ -169,7 +168,7 @@ export default function FalconTeEscuchaScreen({
   );
   const [selectedCategoryCode, setSelectedCategoryCode] = useState<
     string | null
-  >('PROCESOS');
+  >(null);
   const [selectedSeverity, setSelectedSeverity] =
     useState<ComplaintSeverity | null>('MEDIA');
   const [subject, setSubject] = useState('');
@@ -224,15 +223,10 @@ export default function FalconTeEscuchaScreen({
     setLoadingCategories(true);
     setCategoriesError(null);
     try {
-      const items = await fetchComplaintCategories(token);
-      if (items.length > 0) {
-        setCategories(items);
-        setSelectedCategoryCode((current) =>
-          current && items.some((cat) => cat.code === current)
-            ? current
-            : (items[0]?.code ?? null),
-        );
-      }
+      const items = selectableComplaintCategories(await fetchComplaintCategories(token));
+      setCategories(items);
+      setSelectedCategoryCode((current) => current && items.some((cat) => cat.code === current) ? current : null);
+      if (items.length < DEFAULT_COMPLAINT_CATEGORIES.length) setCategoriesError('Catálogo incompleto; solicita la actualización del servidor.');
     } catch (error) {
       setCategoriesError(
         error instanceof Error
@@ -289,17 +283,11 @@ export default function FalconTeEscuchaScreen({
     let active = true;
     const bootstrap = async () => {
       try {
-        const items = await fetchComplaintCategories(token);
+        const items = selectableComplaintCategories(await fetchComplaintCategories(token));
         if (!active) return;
-        if (items.length > 0) {
-          setCategories(items);
-          setSelectedCategoryCode((current) =>
-            current && items.some((cat) => cat.code === current)
-              ? current
-              : (items[0]?.code ?? null),
-          );
-        }
-        setCategoriesError(null);
+        setCategories(items);
+        setSelectedCategoryCode((current) => current && items.some((cat) => cat.code === current) ? current : null);
+        setCategoriesError(items.length < DEFAULT_COMPLAINT_CATEGORIES.length ? 'Catálogo incompleto; solicita la actualización del servidor.' : null);
       } catch (error) {
         if (!active) return;
         setCategoriesError(

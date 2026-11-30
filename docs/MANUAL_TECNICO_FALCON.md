@@ -105,3 +105,9 @@ La primera apertura de cada base SQLite por cuenta elimina sólo el directorio c
 El frontend traduce `RECEIVED` a «Caso abierto», `UNDER_REVIEW` y `RESOLVED` a «En revisión», y `CLOSED` a «Cerrado». El detalle administrativo identifica `RESOLVED` como atendido, pendiente de cierre formal. No cambian los códigos, las transiciones, PostgreSQL ni los permisos. Para evitar ambigüedad, el selector administrativo conserva las cuatro opciones internas con descripciones diferentes.
 
 El filtro agrupado realiza dos solicitudes usando los valores internos admitidos, combina los totales y muestra los 50 casos más recientes; el dashboard suma `inProgress + resolved` sin alterar el contrato ni la suma total. Como las solicitudes no comparten una transacción, los cambios concurrentes pueden afectar la instantánea; ante duplicados se pide actualizar. La exportación del grupo solicita dos PDF por separado, manteniendo Bearer y sin poner tokens en las URL. La prueba física de descarga doble queda pendiente.
+
+## Categorías de reportes — Fase 12
+
+`005_complaint_categories.sql` inserta cinco códigos nuevos sin modificar los anteriores ni reasignar reportes. El frontend sólo presenta categorías nuevas activas confirmadas por `GET /complaint-categories`; los históricos siguen mostrando su nombre original. La API conserva los códigos antiguos para clientes anteriores. Antes de distribuir el frontend, aplicar la migración mediante el procedimiento autorizado de cada entorno y verificar el catálogo. No se alteran roles ni se ejecuta seed automáticamente.
+
+El inicializador Render existente enumera explícitamente las migraciones 001–004: no aplica 005. Su adaptación y validación quedan pendientes antes de desplegar esta fase en Render; no se ha modificado el servicio remoto.
