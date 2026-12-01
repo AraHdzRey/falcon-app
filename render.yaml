@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: falcon-api-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: FALCON_RENDER_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: falcon-demo-db
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: DB_SSL_MODE
+        value: disable
+      - key: CORS_ORIGINS
+        sync: false
+databases:
+  - name: falcon-demo-db
+    plan: free
+    databaseName: falcon_render_demo
+    postgresMajorVersion: "18"
+    ipAllowList: []
