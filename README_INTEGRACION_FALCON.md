@@ -85,7 +85,7 @@ No modificar migraciones ya aplicadas. `db:seed` es exclusivo de desarrollo aisl
 - **Pendiente:** probar el inicializador externo sobre una base demo Render real. La capa
   gratuita no ofrece shell ni jobs puntuales. La configuración de un salto del
   proxy tiene pruebas simuladas; su topología y límite deben validarse en Render
-  antes de exponer la demo. El estado de un despliegue Render existente no se ha verificado en esta revisión. En Web,
+  antes de exponer la demo. Posteriormente Emiliano confirmó el servicio Render activo en `integration/falcon-unified-api` y la migración 005 aplicada a `falcon_render_demo`; proxy y TLS internos no han sido auditados por separado. En Web,
   la sesión vive sólo en memoria y opera en línea mediante la API sin cola ni
   SQLite offline. Edge mostró EN LÍNEA y PDF HTTP 200 con sesión simulada y
   backend sintético aislado; no sustituye las pruebas físicas.
@@ -202,7 +202,7 @@ actuales. Revisar actualizaciones compatibles del SDK 57/fingerprint y
 TypeScript-ESLint antes de producción; no procesar repositorios o patrones no
 confiables en herramientas de construcción mientras persista el aviso.
 
-El cliente acepta HTTPS con dominio válido y HTTP local con IPv4 privada y puerto. Las pruebas automatizadas verifican validación de URL, timeout y Bearer; la conectividad real con Render y dispositivos físicos sigue pendiente.
+El cliente acepta HTTPS con dominio válido y HTTP local con IPv4 privada y puerto. Las pruebas automatizadas verifican validación de URL, timeout y Bearer; Expo Web fue reportado funcionando con Render; las pruebas físicas y de persistencia siguen pendientes.
 
 Consulta npm de esta revisión, sin instalar cambios: `expo@57.0.34` declara
 `@expo/fingerprint ^0.20.17`, cuya versión 0.20.17 aún declara `minimatch
@@ -235,7 +235,7 @@ El filtro «En revisión» consulta ambos códigos por separado y combina la pri
 
 ## Fase 12: categorías de reportes
 
-La migración 005 agrega Comedor, Responsabilidad social, Servicios internos, Liderazgo y trato y Condiciones laborales. Conserva las categorías previas y sus referencias históricas. Los reportes nuevos en el frontend actualizado sólo ofrecen categorías nuevas confirmadas por la API; si el catálogo está incompleto, se informa al usuario. La API sigue aceptando los códigos anteriores para clientes existentes. Aplicar 005 antes de distribuir el frontend actualizado; no se reclasifican reportes. La selección y los PDF en dispositivos físicos siguen pendientes de validación.
+La migración 005 agrega Comedor, Responsabilidad social, Servicios internos, Liderazgo y trato y Condiciones laborales. Conserva las categorías previas y sus referencias históricas. Los reportes nuevos en el frontend actualizado sólo ofrecen categorías nuevas confirmadas por la API; si el catálogo está incompleto, se informa al usuario. La API sigue aceptando los códigos anteriores para clientes existentes. Se debe aplicar 005 antes de distribuir el frontend actualizado en cada entorno; Emiliano confirmó su aplicación en la demo Render el 30 de noviembre de 2026. No se reclasifican reportes. La selección y los PDF en dispositivos físicos siguen pendientes de validación.
 
 ## Seguimiento de reportes
 
