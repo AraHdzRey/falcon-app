@@ -1,3 +1,5 @@
+import content from './synthetic-content.json';
+
 export interface SeedCollaborator {
   employeeNumber: string;
   name: string;
@@ -6,29 +8,6 @@ export interface SeedCollaborator {
   area: string;
   role: string;
 }
-
-const names = [
-  'Daniel Vega Torres',
-  'Mariana López Ruiz',
-  'Carlos Méndez Soto',
-  'Fernanda Pérez Mora',
-  'Ricardo Luna Castro',
-  'Andrea Salgado Reyes',
-  'Miguel Torres Luna',
-  'Laura Méndez Ortiz',
-  'Jorge Navarro Gil',
-  'Sofía Campos Vera',
-  'Emilio Rojas Peña',
-  'Valeria Cruz Solís',
-  'Hugo Serrano Paz',
-  'Natalia Fuentes Mar',
-  'Iván Romero Cid',
-  'Paula Silva Neri',
-  'Óscar Cabrera Luz',
-  'Diana Ponce Valle',
-  'Mateo Lara Rey',
-  'Elena Vázquez Ríos',
-] as const;
 
 const roleSequence = [
   'administrador',
@@ -39,23 +18,14 @@ const roleSequence = [
   'auditor',
 ] as const;
 
-const departments = [
-  ['Tecnologías de Información', 'Analista de soporte'],
-  ['Operaciones', 'Coordinador de operaciones'],
-  ['Capital Humano', 'Analista de desarrollo humano'],
-  ['Calidad', 'Especialista de mejora continua'],
-  ['Comunicación', 'Editor de comunicación interna'],
-  ['Administración', 'Analista administrativo'],
-] as const;
-
-export const seedCollaborators: SeedCollaborator[] = names.map((name, index) => {
+export const seedCollaborators: SeedCollaborator[] = content.collaborators.map((collaborator, index) => {
   const number = String(index + 1).padStart(3, '0');
   return {
     employeeNumber: `TI${number}`,
-    name,
+    name: collaborator.name,
     email: `ti${number}@example.test`,
-    position: departments[index % departments.length]![1],
-    area: departments[index % departments.length]![0],
+    position: collaborator.position,
+    area: collaborator.area,
     role: roleSequence[index % roleSequence.length]!,
   };
 });
@@ -76,6 +46,8 @@ export const seedComplaintCategories = [
   ['SEGURIDAD', 'Seguridad'],
   ['OTRO', 'Otro'],
 ] as const;
+
+export const seedComplaintCategories005 = ['COMEDOR', 'RESPONSABILIDAD_SOCIAL', 'SERVICIOS_INTERNOS', 'LIDERAZGO_TRATO', 'CONDICIONES_LABORALES'] as const;
 
 export const seedComplaintTypes = [
   'QUEJA',
@@ -105,14 +77,6 @@ const folios = [
   'FLC-L7C2-M6T9', 'FLC-W3P8-K5V1', 'FLC-Z6R1-H4D8', 'FLC-M9X5-G2Q7',
 ] as const;
 
-const complaintExamples = [
-  ['Mejorar señalización de áreas comunes', 'Se propone actualizar la señalización de acceso para facilitar la orientación.'],
-  ['Revisión de flujo de solicitudes', 'Se sugiere aclarar los pasos del procedimiento interno y sus tiempos.'],
-  ['Mantenimiento preventivo de una sala', 'Se solicita revisar la iluminación de un espacio de reuniones.'],
-  ['Recordatorio sobre equipo de seguridad', 'Se propone reforzar la comunicación sobre el uso de equipo de protección.'],
-  ['Sugerencia para comunicación interna', 'Se propone publicar un calendario de avisos generales para el equipo.'],
-] as const;
-
 export const seedComplaints = folios.map((folio, index) => {
   const status = seedComplaintStatuses[index % seedComplaintStatuses.length]![0];
   const type = seedComplaintTypes[index % seedComplaintTypes.length]!;
@@ -127,17 +91,15 @@ export const seedComplaints = folios.map((folio, index) => {
     id: `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
     folio,
     type,
-    category: seedComplaintCategories[index % seedComplaintCategories.length]![0],
+    category: content.complaints[index]!.category_005,
     reportedSeverity,
     severity,
     status,
     employeeNumber: `TI${String((index % 20) + 1).padStart(3, '0')}`,
     anonymous: false as const,
-    subject: `${complaintExamples[index % complaintExamples.length]![0]} — ejemplo ${index + 1}`,
-    description: `Caso ficticio: ${complaintExamples[index % complaintExamples.length]![1]}`,
-    followUpNote: resolved
-      ? `Seguimiento sintético registrado para el folio ${folio}.`
-      : null,
+    subject: content.complaints[index]!.subject,
+    description: content.complaints[index]!.description,
+    followUpNote: content.complaints[index]!.followUpNote,
     createdAt: `2026-01-${String(index + 1).padStart(2, '0')}T12:00:00.000Z`,
     resolvedAt: resolved
       ? `2026-02-${String(index + 1).padStart(2, '0')}T12:00:00.000Z`
@@ -145,23 +107,12 @@ export const seedComplaints = folios.map((folio, index) => {
   };
 });
 
-const newsExamples = [
-  ['Calendario de capacitación interna', 'Consulta las actividades de aprendizaje previstas para el equipo.'],
-  ['Jornada de mantenimiento preventivo', 'Se informa una revisión programada de los espacios de trabajo.'],
-  ['Actualización de procesos internos', 'El equipo de calidad comparte una guía de mejora continua.'],
-  ['Bienvenida a nuevas personas colaboradoras', 'Presentamos recursos de orientación para la incorporación al equipo.'],
-  ['Recordatorio de seguridad', 'Revisa las recomendaciones generales para trabajar de manera segura.'],
-  ['Encuentro de propuestas de mejora', 'Se invita a compartir ideas para simplificar procesos cotidianos.'],
-  ['Directorio de contactos internos', 'Consulta el directorio para ubicar a tus compañeros por área.'],
-  ['Actividades de bienestar', 'Capital Humano comparte actividades internas de bienestar.'],
-  ['Aviso anterior de capacitación', 'Publicación ficticia retirada para validar sincronización.'],
-  ['Aviso anterior de mantenimiento', 'Publicación ficticia retirada para validar bajas lógicas.'],
-] as const;
-
-export const seedNews = newsExamples.map(([title, body], index) => ({
+export const seedNews = content.news.map((news, index) => ({
   id: `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
-  title,
-  body: `Ejemplo ficticio: ${body}`,
+  title: news.title,
+  body: news.body,
+  imageUrl: news.imageUrl,
+  authorEmployeeNumber: news.authorEmployeeNumber,
   active: index < 8,
   version: index + 1,
   createdAt: `2026-03-${String(index + 1).padStart(2, '0')}T12:00:00.000Z`,
