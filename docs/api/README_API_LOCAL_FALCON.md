@@ -1,5 +1,7 @@
 # API local FALCÓN — autenticación y sincronización
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 Base local: `http://127.0.0.1:3000`.
 
 | Método | Ruta | Auth | Propósito |

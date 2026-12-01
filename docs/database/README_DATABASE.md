@@ -1,5 +1,7 @@
 # Base de datos FALCÓN
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 ## Arquitectura y alcance
 
 PostgreSQL es la fuente central de verdad y sólo recibe conexiones de la API
@@ -43,18 +45,13 @@ Si una base ya existe, no volver a crearla.
 
 ## Migraciones, seed y verificación
 
+Usa únicamente una base desechable y aislada. Desde `backend`, aplica las migraciones:
+
 ```powershell
 npm run db:migrate
-$env:DEMO_PASSWORD = Read-Host 'Contraseña dummy temporal'
-npm run db:seed
-npm run db:verify
-Remove-Item Env:DEMO_PASSWORD
 ```
 
-`DEMO_PASSWORD` debe tener entre 12 y 128 caracteres. Sólo vive en el entorno
-del proceso; el seed genera el hash bcrypt y nunca persiste la contraseña.
-`db:seed` usa identificadores deterministas y upserts, por lo que puede
-repetirse sin duplicar registros.
+Sigue [la guía de datos sintéticos](DUMMY_DATA.md) para introducir `DEMO_PASSWORD` con entrada oculta, ejecutar `npm run db:seed` y verificar los datos. El seed agrega fixtures ausentes sin sobrescribir contraseñas, roles o versiones existentes.
 
 ## Reset autorizado
 

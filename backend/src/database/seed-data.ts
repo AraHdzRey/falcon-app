@@ -1,3 +1,5 @@
+import content from './synthetic-content.json';
+
 export interface SeedCollaborator {
   employeeNumber: string;
   name: string;
@@ -6,29 +8,6 @@ export interface SeedCollaborator {
   area: string;
   role: string;
 }
-
-const names = [
-  'Daniel Vega Torres',
-  'Mariana López Ruiz',
-  'Carlos Méndez Soto',
-  'Fernanda Pérez Mora',
-  'Ricardo Luna Castro',
-  'Andrea Salgado Reyes',
-  'Miguel Torres Luna',
-  'Laura Méndez Ortiz',
-  'Jorge Navarro Gil',
-  'Sofía Campos Vera',
-  'Emilio Rojas Peña',
-  'Valeria Cruz Solís',
-  'Hugo Serrano Paz',
-  'Natalia Fuentes Mar',
-  'Iván Romero Cid',
-  'Paula Silva Neri',
-  'Óscar Cabrera Luz',
-  'Diana Ponce Valle',
-  'Mateo Lara Rey',
-  'Elena Vázquez Ríos',
-] as const;
 
 const roleSequence = [
   'administrador',
@@ -39,14 +18,14 @@ const roleSequence = [
   'auditor',
 ] as const;
 
-export const seedCollaborators: SeedCollaborator[] = names.map((name, index) => {
+export const seedCollaborators: SeedCollaborator[] = content.collaborators.map((collaborator, index) => {
   const number = String(index + 1).padStart(3, '0');
   return {
     employeeNumber: `TI${number}`,
-    name,
+    name: collaborator.name,
     email: `ti${number}@example.test`,
-    position: `Puesto sintético ${index + 1}`,
-    area: `Área sintética ${(index % 4) + 1}`,
+    position: collaborator.position,
+    area: collaborator.area,
     role: roleSequence[index % roleSequence.length]!,
   };
 });
@@ -65,8 +44,22 @@ export const seedComplaintCategories = [
   ['PROCESOS', 'Procesos'],
   ['INFRAESTRUCTURA', 'Infraestructura'],
   ['SEGURIDAD', 'Seguridad'],
-  ['SUGERENCIA', 'Sugerencia'],
   ['OTRO', 'Otro'],
+] as const;
+
+export const seedComplaintCategories005 = ['COMEDOR', 'RESPONSABILIDAD_SOCIAL', 'SERVICIOS_INTERNOS', 'LIDERAZGO_TRATO', 'CONDICIONES_LABORALES'] as const;
+
+export const seedComplaintTypes = [
+  'QUEJA',
+  'SUGERENCIA',
+  'INCIDENCIA',
+] as const;
+
+export const seedComplaintSeverities = [
+  'BAJA',
+  'MEDIA',
+  'ALTA',
+  'CRITICA',
 ] as const;
 
 export const seedComplaintStatuses = [
@@ -85,30 +78,41 @@ const folios = [
 ] as const;
 
 export const seedComplaints = folios.map((folio, index) => {
-  const anonymous = index % 4 === 0;
   const status = seedComplaintStatuses[index % seedComplaintStatuses.length]![0];
+  const type = seedComplaintTypes[index % seedComplaintTypes.length]!;
+  const reportedSeverity =
+    seedComplaintSeverities[index % seedComplaintSeverities.length]!;
+  const severity =
+    index % 5 === 0
+      ? seedComplaintSeverities[(index + 1) % seedComplaintSeverities.length]!
+      : reportedSeverity;
+  const resolved = ['RESOLVED', 'CLOSED'].includes(status);
   return {
     id: `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
     folio,
-    category: seedComplaintCategories[index % seedComplaintCategories.length]![0],
+    type,
+    category: content.complaints[index]!.category_005,
+    reportedSeverity,
+    severity,
     status,
-    employeeNumber: anonymous
-      ? null
-      : `TI${String((index % 20) + 1).padStart(3, '0')}`,
-    anonymous,
-    subject: `Caso sintético ${index + 1}`,
-    description: `Descripción ficticia para validar el flujo de quejas ${index + 1}.`,
+    employeeNumber: `TI${String((index % 20) + 1).padStart(3, '0')}`,
+    anonymous: false as const,
+    subject: content.complaints[index]!.subject,
+    description: content.complaints[index]!.description,
+    followUpNote: content.complaints[index]!.followUpNote,
     createdAt: `2026-01-${String(index + 1).padStart(2, '0')}T12:00:00.000Z`,
-    resolvedAt: ['RESOLVED', 'CLOSED'].includes(status)
+    resolvedAt: resolved
       ? `2026-02-${String(index + 1).padStart(2, '0')}T12:00:00.000Z`
       : null,
   };
 });
 
-export const seedNews = Array.from({ length: 10 }, (_, index) => ({
+export const seedNews = content.news.map((news, index) => ({
   id: `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
-  title: `Noticia sintética ${index + 1}`,
-  body: `Contenido ficticio de la publicación ${index + 1} para pruebas locales.`,
+  title: news.title,
+  body: news.body,
+  imageUrl: news.imageUrl,
+  authorEmployeeNumber: news.authorEmployeeNumber,
   active: index < 8,
   version: index + 1,
   createdAt: `2026-03-${String(index + 1).padStart(2, '0')}T12:00:00.000Z`,
@@ -128,14 +132,15 @@ export const seedAuditEvents = Array.from({ length: 15 }, (_, index) => {
   return {
     id: `30000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
     event: auditEventTypes[index % auditEventTypes.length]!,
-    actorEmployeeNumber:
-      complaintEvent && complaint.anonymous
-        ? null
-        : `TI${String((index % 20) + 1).padStart(3, '0')}`,
+    actorEmployeeNumber: `TI${String((index % 20) + 1).padStart(3, '0')}`,
     entity: complaintEvent ? 'complaint' : 'synthetic_fixture',
     entityId: complaintEvent ? complaint.id : `fixture-${index + 1}`,
     details: complaintEvent
-      ? { status: complaint.status, synthetic: true }
+      ? {
+          status: complaint.status,
+          severity: complaint.severity,
+          synthetic: true,
+        }
       : { synthetic: true },
     createdAt: `2026-04-${String(index + 1).padStart(2, '0')}T12:00:00.000Z`,
   };

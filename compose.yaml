@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: falcon_docker_demo
+      POSTGRES_USER: falcon_demo
+      POSTGRES_PASSWORD: ${FALCON_DOCKER_DB_PASSWORD:?Configure FALCON_DOCKER_DB_PASSWORD}
+    volumes:
+      - falcon_demo_data:/var/lib/postgresql
+    networks: [falcon_internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U falcon_demo -d falcon_docker_demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build:
+      context: ./backend
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: falcon_docker_demo
+      DB_USER: falcon_demo
+      DB_PASSWORD: ${FALCON_DOCKER_DB_PASSWORD:?Configure FALCON_DOCKER_DB_PASSWORD}
+      JWT_SECRET: ${FALCON_DOCKER_JWT_SECRET:?Configure FALCON_DOCKER_JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      FALCON_CORPORATE_EMAIL_DOMAINS: ${FALCON_CORPORATE_EMAIL_DOMAINS:-}
+    ports:
+      - "${FALCON_API_BIND:-127.0.0.1}:${FALCON_API_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [falcon_internal]
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+networks:
+  falcon_internal:
+volumes:
+  falcon_demo_data:

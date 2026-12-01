@@ -1,5 +1,7 @@
 # Proyecto FALCÓN — Fase 1.0
 
+> **Contexto:** esta guía refleja su fase o tema original. Para el estado integrado actual, permisos, migración 004, Web y Render consulta el [índice principal](../../README.md).
+
 ## Resultado
 
 **FASE 1.0: COMPLETE.**
