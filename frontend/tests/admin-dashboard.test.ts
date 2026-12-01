@@ -3,7 +3,7 @@ import test from 'node:test';
 import { canShowAdminDashboard, DashboardError, fetchAdminDashboard, parseDashboardSummary } from '../src/features/admin/dashboard';
 
 const summary = { news: { published: 2, retired: 1 }, directory: { active: 12 },
-  complaints: { open: 1, inProgress: 2, resolved: 3, closed: 0,
+  complaints: { total: 6, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 6 }], responseTime: { averageMinutes: null, sampleSize: 0, definition: 'Sin datos' }, open: 1, inProgress: 2, resolved: 3, closed: 0,
     severity: { low: 1, medium: 2, high: 2, critical: 0, unclassified: 1 } } };
 
 test('solo administrador accede a la navegación del dashboard', () => {

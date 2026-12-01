@@ -171,7 +171,7 @@ const otherUserComplaintView: ComplaintView = {
 class FakeModulesRepository implements ModulesRepository {
   async getAdminDashboard() {
     return { news: { published: 2, retired: 1 }, directory: { active: 4 },
-      complaints: { open: 1, inProgress: 2, resolved: 3, closed: 0,
+      complaints: { total: 6, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 6 }], responseTime: { averageMinutes: null, sampleSize: 0 as const, definition: 'Sin datos' }, open: 1, inProgress: 2, resolved: 3, closed: 0,
         severity: { low: 1, medium: 2, high: 3, critical: 0, unclassified: 0 } } };
   }
   complaintActor: SessionUser | null | undefined;

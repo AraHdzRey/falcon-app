@@ -29,7 +29,10 @@ const dashboardSummary = {
   type: 'object', required: ['news', 'complaints', 'directory'], properties: {
     news: { type: 'object', required: ['published', 'retired'], properties: { published: count, retired: count } },
     directory: { type: 'object', required: ['active'], properties: { active: count } },
-    complaints: { type: 'object', required: ['open', 'inProgress', 'resolved', 'closed', 'severity'], properties: {
+    complaints: { type: 'object', required: ['total', 'categories', 'responseTime', 'open', 'inProgress', 'resolved', 'closed', 'severity'], properties: {
+      total: count,
+      categories: { type: 'array', items: { type: 'object', required: ['code', 'name', 'count'], properties: { code: { type: 'string' }, name: { type: 'string' }, count } } },
+      responseTime: { type: 'object', required: ['averageMinutes', 'sampleSize', 'definition'], properties: { averageMinutes: { type: 'null' }, sampleSize: count, definition: { type: 'string' } } },
       open: count, inProgress: count, resolved: count, closed: count,
       severity: { type: 'object', required: ['low', 'medium', 'high', 'critical', 'unclassified'], properties: {
         low: count, medium: count, high: count, critical: count, unclassified: count,

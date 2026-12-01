@@ -172,7 +172,9 @@ export type MutationResult<T> =
 
 export interface AdminDashboardSummary {
   news: { published: number; retired: number };
-  complaints: { open: number; inProgress: number; resolved: number; closed: number;
+  complaints: { total: number; categories: { code: string; name: string; count: number }[];
+    responseTime: { averageMinutes: null; sampleSize: 0; definition: string };
+    open: number; inProgress: number; resolved: number; closed: number;
     severity: { low: number; medium: number; high: number; critical: number; unclassified: number } };
   directory: { active: number };
 }
