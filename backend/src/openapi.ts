@@ -29,9 +29,10 @@ const dashboardSummary = {
   type: 'object', required: ['news', 'complaints', 'directory'], properties: {
     news: { type: 'object', required: ['published', 'retired'], properties: { published: count, retired: count } },
     directory: { type: 'object', required: ['active'], properties: { active: count } },
-    complaints: { type: 'object', required: ['total', 'categories', 'responseTime', 'businessDeadline', 'open', 'inProgress', 'resolved', 'closed', 'severity'], properties: {
+    complaints: { type: 'object', required: ['total', 'categories', 'byArea', 'responseTime', 'businessDeadline', 'open', 'inProgress', 'resolved', 'closed', 'severity'], properties: {
       total: count,
       categories: { type: 'array', items: { type: 'object', required: ['code', 'name', 'count'], properties: { code: { type: 'string' }, name: { type: 'string' }, count } } },
+      byArea: { type: 'array', items: { type: 'object', required: ['area', 'total', 'active', 'highOrCritical'], properties: { area: { type: 'string' }, total: count, active: count, highOrCritical: count } } },
       responseTime: { type: 'object', required: ['averageMinutes', 'sampleSize', 'definition'], properties: { averageMinutes: { type: 'null' }, sampleSize: count, definition: { type: 'string' } } },
       businessDeadline: { type: 'object', description: 'Provisional; no es cumplimiento definitivo de SLA. Incluye casos no cerrados.', required: ['provisional', 'active', 'overdue', 'within', 'nextDueAt', 'asOf'], properties: {
         provisional: { type: 'boolean', const: true }, active: count, overdue: count, within: count,
@@ -157,6 +158,21 @@ export const openApiDocument = {
             maxLength: 2000,
             example: 'Caso en revisión por Administración.',
           },
+        },
+      },
+      ComplaintCategoryCreate: {
+        type: 'object',
+        required: ['code', 'name'],
+        properties: {
+          code: { type: 'string', pattern: '^[A-Z][A-Z0-9_]{1,39}$', example: 'SEGURIDAD_HIGIENE' },
+          name: { type: 'string', minLength: 1, maxLength: 120, example: 'Seguridad e higiene' },
+        },
+      },
+      ComplaintCategoryUpdate: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', minLength: 1, maxLength: 120, example: 'Seguridad e higiene laboral' },
+          active: { type: 'boolean', example: true },
         },
       },
     },
@@ -434,7 +450,60 @@ export const openApiDocument = {
         },
       },
     },
-    '/admin/audit': { get: { tags: ['Audit'], summary: 'Bitácora completa para administrador; acceso técnico restringido para auditor', security: bearer, parameters: pageParameters, responses: { '200': { description: 'Eventos sin secretos' }, '403': errorResponse } } },
+    '/admin/complaint-categories': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lista todas las categorías de quejas (activas e inactivas) para TI o administrador',
+        security: bearer,
+        responses: {
+          '200': { description: 'Catálogo completo de categorías' },
+          '401': errorResponse,
+          '403': errorResponse,
+        },
+      },
+      post: {
+        tags: ['Administration'],
+        summary: 'Crea una nueva categoría activa en caliente (exclusivo Administrador Técnico TI)',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/ComplaintCategoryCreate' } },
+          },
+        },
+        responses: {
+          '201': { description: 'Categoría creada y auditada' },
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '409': errorResponse,
+        },
+      },
+    },
+    '/admin/complaint-categories/{id}': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Actualiza nombre o activa/desactiva una categoría (exclusivo Administrador Técnico TI)',
+        security: bearer,
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer' } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/ComplaintCategoryUpdate' } },
+          },
+        },
+        responses: {
+          '200': { description: 'Categoría actualizada y auditada' },
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '404': errorResponse,
+        },
+      },
+    },
+    '/admin/audit': { get: { tags: ['Audit'], summary: 'Bitácora completa para administrador; eventos técnicos y de catálogos para Administrador Técnico (TI)', security: bearer, parameters: pageParameters, responses: { '200': { description: 'Eventos sin secretos' }, '403': errorResponse } } },
     '/sync/changes': { get: { tags: ['Synchronization'], summary: 'Obtiene cambios desde versión central', security: bearer, parameters: [{ in: 'query', name: 'sinceVersion', schema: { type: 'integer', minimum: 0, default: 0 } }], responses: { '200': { description: 'Perfil propio, directorio público sin números de empleado ni roles ajenos, noticias activas y removedNewsIds retiradas desde sinceVersion' }, '401': errorResponse } } },
     '/sync/operations': { post: { tags: ['Synchronization'], summary: 'Aplica outbox idempotente de noticias', security: bearer, responses: { '200': { description: 'Resultados applied, duplicate o conflict' }, '403': errorResponse } } },
   },

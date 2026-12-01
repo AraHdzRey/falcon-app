@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -20,6 +19,7 @@ import {
 interface Props {
   token: string;
   isOnline: boolean;
+  refreshSignal?: number;
 }
 
 const PAGE_SIZE = 10;
@@ -29,6 +29,7 @@ const PAGE_SIZE = 10;
 export default function SoporteTiScreen({
   token,
   isOnline,
+  refreshSignal = 0,
 }: Props) {
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<AuditEvent[]>([]);
@@ -103,7 +104,7 @@ export default function SoporteTiScreen({
       mounted.current = false;
       requestId.current += 1;
     };
-  }, [loadPage]);
+  }, [loadPage, refreshSignal]);
 
   const lastPage = Math.max(
     1,
@@ -111,14 +112,11 @@ export default function SoporteTiScreen({
   );
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
-      <Text style={styles.title}>Auditoría técnica</Text>
+    <View style={styles.content}>
+      <Text style={styles.title}>Bitácora Técnica de Auditoría</Text>
 
       <Text style={styles.description}>
-        Consulta de eventos técnicos y operativos autorizados.
+        Consulta de eventos técnicos y de catálogos autorizados.
         Esta sección es de solo lectura.
       </Text>
 
@@ -144,7 +142,7 @@ export default function SoporteTiScreen({
         accessibilityRole="button"
       >
         <Text style={styles.buttonText}>
-          Actualizar auditoría
+          Actualizar bitácora
         </Text>
       </TouchableOpacity>
 
@@ -214,17 +212,14 @@ export default function SoporteTiScreen({
           <Text style={styles.buttonText}>Siguiente</Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
-    padding: 16,
-    paddingBottom: 40,
+    paddingVertical: 8,
+    paddingBottom: 24,
   },
   title: {
     fontSize: 24,

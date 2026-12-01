@@ -918,6 +918,140 @@ export const fetchAuditEvents = async (
   };
 };
 
+export interface AdminComplaintCategory {
+  id: number;
+  code: string;
+  name: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const readAdminComplaintCategory = (raw: unknown): AdminComplaintCategory => {
+  if (typeof raw !== 'object' || raw === null) {
+    throw new Error('Categoría administrativa inválida.');
+  }
+  const item = raw as Record<string, unknown>;
+  if (
+    !Number.isSafeInteger(item.id) ||
+    typeof item.code !== 'string' ||
+    typeof item.name !== 'string' ||
+    typeof item.active !== 'boolean' ||
+    typeof item.createdAt !== 'string' ||
+    typeof item.updatedAt !== 'string'
+  ) {
+    throw new Error('Categoría administrativa inválida.');
+  }
+  return {
+    id: item.id as number,
+    code: item.code,
+    name: item.name,
+    active: item.active,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+};
+
+const readCatalogErrorMessage = async (response: Response, fallback: string): Promise<string> => {
+  if (response.status === 401) return 'La sesión ha expirado.';
+  if (response.status === 403) return 'Solo el Administrador Técnico (TI) puede modificar el catálogo.';
+  try {
+    const body = await response.json();
+    if (body && typeof body === 'object' && 'message' in body && typeof body.message === 'string') {
+      return body.message;
+    }
+  } catch {
+    // Fallback
+  }
+  return fallback;
+};
+
+export const fetchAdminComplaintCategories = async (
+  token: string,
+): Promise<AdminComplaintCategory[]> => {
+  const response = await apiFetch(`${apiBaseUrl()}/admin/complaint-categories`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error(await readCatalogErrorMessage(response, 'No fue posible consultar el catálogo.'));
+  }
+  const body = await readJson(response);
+  if (typeof body !== 'object' || body === null || !('items' in body) || !Array.isArray(body.items)) {
+    throw new Error('Respuesta de catálogo inválida.');
+  }
+  return body.items.map(readAdminComplaintCategory);
+};
+
+export const createAdminComplaintCategory = async (
+  token: string,
+  input: { code: string; name: string },
+): Promise<AdminComplaintCategory> => {
+  const code = input.code.trim().toUpperCase();
+  const name = input.name.trim();
+  if (!/^[A-Z][A-Z0-9_]{1,39}$/.test(code)) {
+    throw new Error('El código debe usar solo MAYÚSCULAS y guion bajo (ej. SEGURIDAD_HIGIENE).');
+  }
+  if (!name || name.length > 120) {
+    throw new Error('El nombre de la categoría es obligatorio (máximo 120 caracteres).');
+  }
+  const response = await apiFetch(`${apiBaseUrl()}/admin/complaint-categories`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ code, name }),
+  });
+  if (!response.ok) {
+    throw new Error(await readCatalogErrorMessage(response, 'No se pudo crear la categoría.'));
+  }
+  const body = await readJson(response);
+  if (typeof body !== 'object' || body === null || !('category' in body)) {
+    throw new Error('Respuesta al crear categoría inválida.');
+  }
+  return readAdminComplaintCategory(body.category);
+};
+
+export const updateAdminComplaintCategory = async (
+  token: string,
+  id: number,
+  input: { name?: string; active?: boolean },
+): Promise<AdminComplaintCategory> => {
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw new Error('Identificador de categoría inválido.');
+  }
+  const payload: { name?: string; active?: boolean } = {};
+  if (input.name !== undefined) {
+    const trimmed = input.name.trim();
+    if (!trimmed || trimmed.length > 120) {
+      throw new Error('El nombre de la categoría debe tener entre 1 y 120 caracteres.');
+    }
+    payload.name = trimmed;
+  }
+  if (input.active !== undefined) {
+    payload.active = input.active;
+  }
+  if (payload.name === undefined && payload.active === undefined) {
+    throw new Error('Debes indicar nombre o estado activo.');
+  }
+  const response = await apiFetch(`${apiBaseUrl()}/admin/complaint-categories/${id}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(await readCatalogErrorMessage(response, 'No se pudo actualizar la categoría.'));
+  }
+  const body = await readJson(response);
+  if (typeof body !== 'object' || body === null || !('category' in body)) {
+    throw new Error('Respuesta al actualizar categoría inválida.');
+  }
+  return readAdminComplaintCategory(body.category);
+};
+
 export type {
   AdminCollaborator,
   AdminCollaboratorsPage,

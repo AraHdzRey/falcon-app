@@ -56,8 +56,23 @@ export const PILOT_ROLES: readonly {
   { label: 'Responsable de quejas', value: 'responsable_quejas' },
   { label: 'Editor de noticias', value: 'editor_noticias' },
   { label: 'Dirección', value: 'director' },
-  { label: 'Auditor', value: 'auditor' },
+  { label: 'Administrador Técnico (TI)', value: 'auditor' },
 ];
+
+const ROLE_DISPLAY_LABELS: Readonly<Record<string, string>> = {
+  colaborador: 'Colaborador',
+  administrador: 'Administrador',
+  capital_humano: 'Capital Humano',
+  responsable_quejas: 'Responsable de quejas',
+  editor_noticias: 'Editor de noticias',
+  director: 'Dirección',
+  auditor: 'Administrador Técnico (TI)',
+};
+
+export const formatRoleLabel = (role: string): string =>
+  Object.prototype.hasOwnProperty.call(ROLE_DISPLAY_LABELS, role)
+    ? ROLE_DISPLAY_LABELS[role]!
+    : role.replace(/_/g, ' ');
 
 const ALL_ROLES = new Set([
   'colaborador',

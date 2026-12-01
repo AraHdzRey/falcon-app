@@ -5,7 +5,9 @@ import type { Pool, PoolClient } from 'pg';
 import type { FalconRole, SessionUser } from '../types/auth';
 import type { DirectoryEntry } from '../types/sync';
 import type {
+  AdminComplaintCategoryView,
   AuditView,
+  CategoryMutationResult,
   CollaboratorInput,
   CollaboratorUpdate,
   CollaboratorView,
@@ -19,12 +21,14 @@ import type {
   ComplaintTrackingView,
   ComplaintType,
   ComplaintView,
+  CreateComplaintCategoryInput,
   CreateComplaintInput,
   DirectoryFilters,
   ModulesRepository,
   NewsFilters,
   NewsView,
   ProfileView,
+  UpdateComplaintCategoryInput,
 } from '../types/modules';
 
 interface CollaboratorRow {
@@ -252,6 +256,7 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     const result = await pool.query<{
       newsPublished: number; newsRetired: number; directoryActive: number;
       total: number; categories: { code: string; name: string; count: number }[];
+      byArea: { area: string; total: number; active: number; highOrCritical: number }[];
       activeCreatedAt: Date[]; asOf: Date;
       open: number; inProgress: number; resolved: number; closed: number;
       low: number; medium: number; high: number; critical: number; unclassified: number;
@@ -266,6 +271,19 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
         (SELECT COALESCE(json_agg(json_build_object('code', c.codigo, 'name', c.nombre, 'count', c.n) ORDER BY c.nombre, c.codigo), '[]'::json)
          FROM (SELECT cat.codigo, cat.nombre, COUNT(*)::int AS n FROM quejas qc
            JOIN categorias_queja cat ON cat.id = qc.categoria_id GROUP BY cat.id) c) AS categories,
+        (SELECT COALESCE(json_agg(json_build_object('area', a.area, 'total', a.total, 'active', a.active, 'highOrCritical', a."highOrCritical") ORDER BY a.total DESC, a.area ASC), '[]'::json)
+         FROM (
+           SELECT
+             COALESCE(NULLIF(TRIM(c.area), ''), 'Sin área / Histórico') AS area,
+             COUNT(*)::int AS total,
+             COUNT(*) FILTER (WHERE e.codigo IN ('RECEIVED', 'UNDER_REVIEW'))::int AS active,
+             COUNT(*) FILTER (WHERE q.gravedad IN ('ALTA', 'CRITICA'))::int AS "highOrCritical"
+           FROM quejas q
+           JOIN estados_queja e ON e.id = q.estado_id
+           LEFT JOIN usuarios u ON q.remitente_usuario_id = u.id
+           LEFT JOIN colaboradores c ON u.colaborador_id = c.id
+           GROUP BY COALESCE(NULLIF(TRIM(c.area), ''), 'Sin área / Histórico')
+         ) a) AS "byArea",
         COUNT(*) FILTER (WHERE e.codigo = 'RECEIVED')::int AS open,
         COUNT(*) FILTER (WHERE e.codigo = 'UNDER_REVIEW')::int AS "inProgress",
         COUNT(*) FILTER (WHERE e.codigo = 'RESOLVED')::int AS resolved,
@@ -285,7 +303,7 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     const nextDueAt = deadlines.filter((item) => !item.overdue).map((item) => item.dueAt).sort()[0] ?? null;
     return {
       news: { published: row.newsPublished, retired: row.newsRetired },
-      complaints: { total: row.total, categories: row.categories,
+      complaints: { total: row.total, categories: row.categories, byArea: row.byArea,
         responseTime: { averageMinutes: null, sampleSize: 0, definition: 'Primera respuesta: no existe una fecha verificable.' },
         businessDeadline: { provisional: true, active: deadlines.length, overdue, within: deadlines.length - overdue,
           nextDueAt, asOf: new Date(row.asOf).toISOString() },
@@ -685,6 +703,124 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     return result.rows;
   },
 
+  async listAllComplaintCategories() {
+    const result = await pool.query<AdminComplaintCategoryView>(`
+      SELECT id::int,
+             codigo AS code,
+             nombre AS name,
+             activo AS active,
+             creado_en::text AS "createdAt",
+             actualizado_en::text AS "updatedAt"
+      FROM categorias_queja
+      ORDER BY id ASC
+    `);
+    return result.rows;
+  },
+
+  async createComplaintCategory(
+    input: CreateComplaintCategoryInput,
+    actor: SessionUser,
+  ): Promise<CategoryMutationResult> {
+    try {
+      return await withTransaction(pool, async (client) => {
+        const inserted = await client.query<AdminComplaintCategoryView>(
+          `INSERT INTO categorias_queja (codigo, nombre, activo)
+           VALUES ($1, $2, TRUE)
+           RETURNING id::int,
+                     codigo AS code,
+                     nombre AS name,
+                     activo AS active,
+                     creado_en::text AS "createdAt",
+                     actualizado_en::text AS "updatedAt"`,
+          [input.code, input.name],
+        );
+        const category = inserted.rows[0]!;
+        await appendAudit(client, {
+          event: 'COMPLAINT_CATEGORY_CREATED',
+          actorUserId: actor.userId,
+          entity: 'categoria_queja',
+          entityId: String(category.id),
+          details: {
+            codigo: category.code,
+            nombre: category.name,
+            activo: category.active,
+          },
+        });
+        return { status: 'ok', value: category } as const;
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        return { status: 'conflict' } as const;
+      }
+      throw error;
+    }
+  },
+
+  async updateComplaintCategory(
+    id: number,
+    input: UpdateComplaintCategoryInput,
+    actor: SessionUser,
+  ): Promise<CategoryMutationResult> {
+    return withTransaction(pool, async (client) => {
+      const currentRes = await client.query<{
+        id: number;
+        code: string;
+        name: string;
+        active: boolean;
+      }>(
+        `SELECT id::int, codigo AS code, nombre AS name, activo AS active
+         FROM categorias_queja
+         WHERE id = $1
+         FOR UPDATE`,
+        [id],
+      );
+      const current = currentRes.rows[0];
+      if (!current) {
+        return { status: 'not_found' } as const;
+      }
+
+      if (input.active === false && current.active) {
+        const activeRes = await client.query<{ id: number }>(
+          'SELECT id::int FROM categorias_queja WHERE activo = TRUE FOR UPDATE',
+        );
+        if (!activeRes.rows.some((row) => row.id !== id)) {
+          return { status: 'last_active' } as const;
+        }
+      }
+
+      const nextName = input.name ?? current.name;
+      const nextActive = input.active ?? current.active;
+
+      const updatedRes = await client.query<AdminComplaintCategoryView>(
+        `UPDATE categorias_queja
+         SET nombre = $2,
+             activo = $3,
+             actualizado_en = NOW()
+         WHERE id = $1
+         RETURNING id::int,
+                   codigo AS code,
+                   nombre AS name,
+                   activo AS active,
+                   creado_en::text AS "createdAt",
+                   actualizado_en::text AS "updatedAt"`,
+        [id, nextName, nextActive],
+      );
+      const updated = updatedRes.rows[0]!;
+      await appendAudit(client, {
+        event: 'COMPLAINT_CATEGORY_UPDATED',
+        actorUserId: actor.userId,
+        entity: 'categoria_queja',
+        entityId: String(updated.id),
+        details: {
+          codigo: updated.code,
+          nombre: updated.name,
+          activo: updated.active,
+        },
+      });
+      return { status: 'ok', value: updated } as const;
+    });
+  },
+
   async createComplaint(input: CreateComplaintInput, actor: SessionUser) {
     try {
       return await retryFolioCollision(() => withTransaction(pool, async (client) => {
@@ -969,6 +1105,12 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
             'NEWS_PUBLISHED',
             'NEWS_UPDATED',
             'NEWS_DEACTIVATED'
+          ))
+        OR
+        (a.entidad = 'categoria_queja'
+          AND a.evento IN (
+            'COMPLAINT_CATEGORY_CREATED',
+            'COMPLAINT_CATEGORY_UPDATED'
           ))
       )
     `;

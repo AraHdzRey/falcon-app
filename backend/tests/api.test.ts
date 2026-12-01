@@ -171,7 +171,12 @@ const otherUserComplaintView: ComplaintView = {
 class FakeModulesRepository implements ModulesRepository {
   async getAdminDashboard() {
     return { news: { published: 2, retired: 1 }, directory: { active: 4 },
-      complaints: { total: 6, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 6 }], responseTime: { averageMinutes: null, sampleSize: 0 as const, definition: 'Sin datos' }, businessDeadline: { provisional: true as const, active: 6, overdue: 2, within: 4, nextDueAt: null, asOf: '2026-11-30T18:00:00.000Z' }, open: 1, inProgress: 2, resolved: 3, closed: 0,
+      complaints: { total: 6, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 6 }],
+        byArea: [
+          { area: 'Operaciones', total: 4, active: 2, highOrCritical: 2 },
+          { area: 'Sin área / Histórico', total: 2, active: 1, highOrCritical: 1 },
+        ],
+        responseTime: { averageMinutes: null, sampleSize: 0 as const, definition: 'Sin datos' }, businessDeadline: { provisional: true as const, active: 6, overdue: 2, within: 4, nextDueAt: null, asOf: '2026-11-30T18:00:00.000Z' }, open: 1, inProgress: 2, resolved: 3, closed: 0,
         severity: { low: 1, medium: 2, high: 3, critical: 0, unclassified: 0 } } };
   }
   complaintActor: SessionUser | null | undefined;
@@ -330,6 +335,44 @@ class FakeModulesRepository implements ModulesRepository {
       { code: 'SEGURIDAD', name: 'Seguridad' },
       { code: 'OTRO', name: 'Otro' },
     ];
+  }
+  async listAllComplaintCategories() {
+    return [
+      {
+        id: 1,
+        code: 'COMEDOR',
+        name: 'Comedor',
+        active: true,
+        createdAt: '2026-11-30T12:00:00.000Z',
+        updatedAt: '2026-11-30T12:00:00.000Z',
+      },
+    ];
+  }
+  async createComplaintCategory(input: { code: string; name: string }) {
+    return {
+      status: 'ok' as const,
+      value: {
+        id: 2,
+        code: input.code,
+        name: input.name,
+        active: true,
+        createdAt: '2026-12-01T12:00:00.000Z',
+        updatedAt: '2026-12-01T12:00:00.000Z',
+      },
+    };
+  }
+  async updateComplaintCategory(id: number, input: { name?: string; active?: boolean }) {
+    return {
+      status: 'ok' as const,
+      value: {
+        id,
+        code: 'COMEDOR',
+        name: input.name ?? 'Comedor',
+        active: input.active ?? true,
+        createdAt: '2026-11-30T12:00:00.000Z',
+        updatedAt: '2026-12-01T12:00:00.000Z',
+      },
+    };
   }
   async createComplaint(input: CreateComplaintInput, actor: SessionUser) {
     this.complaintActor = actor;
@@ -514,6 +557,10 @@ test('dashboard solo permite administrador vigente y devuelve únicamente indica
   assert.equal(response.headers['cache-control'], 'no-store');
   assert.equal(response.body.summary.complaints.inProgress, 2);
   assert.equal(response.body.summary.complaints.total, 6);
+  assert.deepEqual(response.body.summary.complaints.byArea, [
+    { area: 'Operaciones', total: 4, active: 2, highOrCritical: 2 },
+    { area: 'Sin área / Histórico', total: 2, active: 1, highOrCritical: 1 },
+  ]);
   assert.equal(response.body.summary.complaints.businessDeadline.provisional, true);
   assert.equal(response.body.summary.news.retired, 1);
   assert.equal(JSON.stringify(response.body).includes('folio'), false);

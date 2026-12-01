@@ -20,6 +20,7 @@ import {
 import {
   PILOT_ROLES,
   canChoosePilotRole,
+  formatRoleLabel,
   type AdminCollaborator,
   type CollaboratorForm,
   type CreateCollaboratorForm,
@@ -247,7 +248,7 @@ export default function AdministracionScreen({
 
     showConfirmation(
       'Confirmar cambio de permisos',
-      `Cambiar el rol de ${editing.name} de ${editing.role} a ${form.role}.\n\n${warning}`,
+      `Cambiar el rol de ${editing.name} de ${formatRoleLabel(editing.role)} a ${formatRoleLabel(form.role)}.\n\n${warning}`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -521,7 +522,7 @@ export default function AdministracionScreen({
               Empleado: {item.employeeNumber}
             </Text>
             <Text style={styles.secondary}>
-              Rol: {item.role}
+              Rol: {formatRoleLabel(item.role)}
             </Text>
             <Text style={styles.secondary}>
               {active ? 'Cuenta activa' : 'Cuenta inactiva'}

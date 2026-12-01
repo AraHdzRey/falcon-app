@@ -222,9 +222,28 @@ export const DEFAULT_COMPLAINT_CATEGORIES: readonly ComplaintCategory[] = [
   { code: 'CONDICIONES_LABORALES', name: 'Condiciones laborales' },
 ];
 
-/** Sólo se ofrecen categorías nuevas confirmadas como activas por la API. */
-export const selectableComplaintCategories = (available: readonly ComplaintCategory[]): ComplaintCategory[] =>
-  DEFAULT_COMPLAINT_CATEGORIES.filter((expected) => available.some((item) => item.code === expected.code));
+const LEGACY_COMPLAINT_CATEGORY_CODES: ReadonlySet<string> = new Set([
+  'AMBIENTE_LABORAL',
+  'PROCESOS',
+  'INFRAESTRUCTURA',
+  'SEGURIDAD',
+  'SUGERENCIA',
+  'OTRO',
+]);
+
+/** Conserva categorías de la fase 12 en orden estable más categorías nuevas creadas en caliente. */
+export const selectableComplaintCategories = (available: readonly ComplaintCategory[]): ComplaintCategory[] => {
+  const byCode = new Map(available.map((item) => [item.code, item]));
+  const defaults = DEFAULT_COMPLAINT_CATEGORIES.flatMap((expected) => {
+    const live = byCode.get(expected.code);
+    return live ? [live] : [];
+  });
+  const defaultCodes = new Set(DEFAULT_COMPLAINT_CATEGORIES.map((item) => item.code));
+  const custom = available.filter(
+    (item) => !LEGACY_COMPLAINT_CATEGORY_CODES.has(item.code) && !defaultCodes.has(item.code),
+  );
+  return [...defaults, ...custom];
+};
 
 export const getComplaintTypeLabel = (type: ComplaintType | null): string => {
   if (type === null) return 'Sin clasificar (histórico)';

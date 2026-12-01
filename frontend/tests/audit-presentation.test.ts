@@ -17,6 +17,8 @@ test('auditoria traduce los ocho eventos tecnicos autorizados', () => {
     ROLE_CHANGED: 'Cambio de rol',
     NEWS_PUBLISHED: 'Noticia publicada',
     NEWS_UPDATED: 'Noticia actualizada',
+    COMPLAINT_CATEGORY_CREATED: 'Categoría de reporte creada',
+    COMPLAINT_CATEGORY_UPDATED: 'Categoría de reporte actualizada',
   };
 
   for (const [event, label] of Object.entries(expected)) {
@@ -28,6 +30,7 @@ test('auditoria traduce las entidades autorizadas', () => {
   assert.equal(formatAuditEntity('session'), 'Sesiones');
   assert.equal(formatAuditEntity('collaborator'), 'Colaboradores');
   assert.equal(formatAuditEntity('news'), 'Noticias');
+  assert.equal(formatAuditEntity('categoria_queja'), 'Catálogo de Falcón te escucha');
 });
 
 test('auditoria presenta valores desconocidos de manera controlada', () => {

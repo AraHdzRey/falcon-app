@@ -2,22 +2,26 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 interface InicioProps {
   name: string;
+  roleLabel?: string;
   newsCount: number;
   latestNewsTitle?: string;
   onDirectory: () => void;
   onNews: () => void;
   onProfile: () => void;
   onComplaints: () => void;
+  onTechnicalPanel?: () => void;
 }
 
 export default function InicioScreen({
   name,
+  roleLabel,
   newsCount,
   latestNewsTitle,
   onDirectory,
   onNews,
   onProfile,
   onComplaints,
+  onTechnicalPanel,
 }: InicioProps) {
   const firstName = name.trim().split(/\s+/)[0] || 'colaborador';
 
@@ -26,6 +30,7 @@ export default function InicioScreen({
       <View style={styles.welcome}>
         <View style={styles.welcomeText}>
           <Text style={styles.greeting} numberOfLines={2}>¡Hola, {firstName}!</Text>
+          {roleLabel ? <Text style={styles.roleBadge}>{roleLabel}</Text> : null}
           <Text style={styles.description}>
             Bienvenido a FALCÓN, tu espacio de información y comunicación interna.
           </Text>
@@ -90,6 +95,21 @@ export default function InicioScreen({
             Gestiona tu información personal.
           </Text>
         </Pressable>
+
+        {onTechnicalPanel && (
+          <Pressable
+            style={[styles.module, styles.technicalModule]}
+            onPress={onTechnicalPanel}
+            accessibilityRole="button"
+            accessibilityLabel="Panel Técnico TI"
+          >
+            <Text style={styles.moduleIcon}>⚙</Text>
+            <Text style={styles.moduleTitle}>Panel Técnico TI</Text>
+            <Text style={styles.moduleDescription}>
+              Catálogos en caliente y bitácora técnica.
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.newsHeader}>
@@ -144,6 +164,17 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#171717',
   },
+  roleBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: '#FDECEA',
+    color: '#8E1616',
+    fontSize: 11,
+    fontWeight: '700',
+  },
   description: {
     fontSize: 11,
     color: '#333333',
@@ -170,6 +201,10 @@ const styles = StyleSheet.create({
     padding: 12,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  technicalModule: {
+    width: '100%',
+    minHeight: 110,
   },
   moduleIcon: {
     color: '#B71C1C',
