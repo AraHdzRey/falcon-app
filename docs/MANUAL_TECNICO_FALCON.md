@@ -16,7 +16,7 @@ Negocio: Express + TypeScript — autenticación, roles, módulos y auditoría
 Datos: PostgreSQL 18 — esquema canónico y migraciones 001–005
 ```
 
-El teléfono no se conecta directamente a PostgreSQL. Docker ofrece API y base aislada o API conectada a PostgreSQL local. Render está preparado; su estado remoto no está verificado; su base demo sería independiente y sintética.
+El teléfono no se conecta directamente a PostgreSQL. Docker ofrece API y base aislada o API conectada a PostgreSQL local. Render aloja una API y una base demo independiente y sintética, según evidencia compartida por Emiliano el 30 de noviembre de 2026; sus controles de proxy/TLS requieren revisión independiente.
 
 ## Componentes y versiones
 
@@ -71,9 +71,9 @@ docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
 
 ## Render, pruebas y mantenimiento
 
-Render usaría `backend/Dockerfile` y PostgreSQL propio mediante URL interna; **no ejecuta Docker Compose**. `render.yaml` selecciona planes gratuitos y prohíbe acceso externo inicialmente. El inicializador externo exige URL y base demo exactas, TLS verificado y base vacía; no se ha probado en Render. Su proxy y TLS interno requieren validación antes de exponer la demo. Véase el procedimiento y límites en la [guía de demo](../README_RENDER_FALCON.md).
+Render utiliza `backend/Dockerfile` y PostgreSQL propio mediante URL interna; **no ejecuta Docker Compose**. `render.yaml` selecciona planes gratuitos y prohíbe acceso externo inicialmente. El inicializador externo exige URL y base demo exactas, TLS verificado y base vacía; no se ha probado en Render. Su proxy y TLS interno requieren validación antes de exponer la demo. Véase el procedimiento y límites en la [guía de demo](../README_RENDER_FALCON.md).
 
-En backend: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`; en frontend: `npm run typecheck`, `npm run lint`, `npm test`, `npm run web`. No confunda pruebas omitidas o mocks con integración real. Hay evidencia previa de Docker aislado, lectura de `falcon_db` y PDF sintético en Edge; Android/iOS y A/B/C físicos, Render y sus controles reales siguen pendientes.
+En backend: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`; en frontend: `npm run typecheck`, `npm run lint`, `npm test`, `npm run web`. No confunda pruebas omitidas o mocks con integración real. Hay evidencia previa de Docker aislado, lectura de `falcon_db` y PDF sintético en Edge; Android/iOS y A/B/C físicos, persistencia y controles internos de Render siguen pendientes.
 
 Antes de mantenimiento, acuerde respaldo y restauración en una copia aislada; no borre volúmenes ni use `db:reset` sobre bases compartidas. Ante 401 revise sesión; 403, rol vigente; `/health/db` 503, conectividad y configuración sin mostrar contraseñas. Ante fallos Web revise `EXPO_PUBLIC_API_URL`, CORS y conexión. Los ocho avisos moderados de `minimatch` y paquetes transitivos de herramientas constan en la [integración](../README_INTEGRACION_FALCON.md).
 
@@ -110,14 +110,14 @@ El filtro agrupado realiza dos solicitudes usando los valores internos admitidos
 
 `005_complaint_categories.sql` inserta cinco códigos nuevos sin modificar los anteriores ni reasignar reportes. El frontend sólo presenta categorías nuevas activas confirmadas por `GET /complaint-categories`; los históricos siguen mostrando su nombre original. La API conserva los códigos antiguos para clientes anteriores. Antes de distribuir el frontend, aplicar la migración mediante el procedimiento autorizado de cada entorno y verificar el catálogo. No se alteran roles ni se ejecuta seed automáticamente.
 
-El inicializador Render enumera explícitamente 001–005 en orden y verifica el número registrado. La prueba automatizada utiliza llamadas simuladas, sin conexión ni ejecución SQL; la inicialización en Render real sigue pendiente. Su ejecución explícita para una base demo vacía también inserta datos sintéticos. El arranque de la API no ejecuta migraciones ni seed. No se ha modificado el servicio remoto.
+El inicializador Render enumera explícitamente 001–005 en orden y verifica el número registrado. La prueba automatizada utiliza llamadas simuladas, sin conexión ni ejecución SQL; la inicialización en Render real sigue pendiente. Su ejecución explícita para una base demo vacía también inserta datos sintéticos. El arranque de la API no ejecuta migraciones ni seed. Esta actualización documental no modificó Render; Emiliano confirmó por separado la aplicación de 005 en la base demo.
 
 ## Folios y seguimiento
 
 La creación reintenta hasta tres transacciones únicamente ante `23505` de `quejas_folio_key`. El folio no se modifica al actualizar un caso. El cliente solicita páginas de 50 y refresca sus casos al recuperar conexión, sin agregar contenido confidencial a SQLite. La paginación por desplazamiento no constituye una instantánea frente a inserciones concurrentes.
 
 
-Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). Expo Web fue reportado funcionando con Render; las pruebas físicas Android/iOS y la persistencia siguen pendientes.
 
 ## Indicadores y calendario laboral
 
