@@ -1,88 +1,91 @@
-# Expo SDK 57: API Render o Docker local
+# FALCÓN — Expo SDK 57 con Render (copiar y pegar)
 
-Guía basada en el instructivo de Emiliano, adaptada al cliente actual de FALCÓN. La URL de Render es un destino de ejemplo solicitado por el equipo; su despliegue y conectividad no se han verificado en esta revisión. La aplicación usa Expo SDK 57. Las pruebas automatizadas no sustituyen las pruebas físicas Android/iOS ni una prueba real de CORS en Web.
+Esta es la forma **más rápida** de abrir FALCÓN. La API y PostgreSQL ya están en Render: **no hace falta levantar Docker, PostgreSQL ni el backend** en tu computadora.
 
-## 1. Instalación
+**Demo del equipo:** <https://falcon-api-demo.onrender.com/health>. Emiliano confirmó el servicio en `integration/falcon-unified-api` y la aplicación de las migraciones **001–005** a `falcon_render_demo` el 30 de noviembre de 2026. La prueba en Web fue reportada como funcional; las pruebas físicas Android/iOS y la persistencia de cierre/reapertura aún son pendientes de equipo.
 
-Desde la raíz del repositorio, con Node y npm compatibles:
+**Requisitos:** Git, Node.js 24 y npm 11, PowerShell en Windows y acceso al repositorio. Para celular, una versión de Expo Go compatible con **SDK 57** (ver [Expo Go](https://expo.dev/go)).
+
+## 1. Preparar el repositorio
+
+Si **no** lo descargaste todavía, abre PowerShell en la carpeta donde lo quieras guardar y copia:
 
 ```powershell
+git clone https://github.com/AraHdzRey/falcon-app.git
+Set-Location falcon-app
+```
+
+Si **ya** tienes el repositorio, simplemente abre PowerShell **dentro de su carpeta principal**. Antes de cambiar de rama, comprueba que no tienes cambios sin guardar:
+
+```powershell
+git status --short
+```
+
+Si aparecen archivos modificados, consérvalos y consulta al equipo antes de cambiar de rama. No los borres.
+
+## 2. Ejecutar Expo Web (navegador)
+
+**Copia el bloque completo desde la carpeta principal `falcon-app`:**
+
+```powershell
+git switch integration/falcon-unified-api
+git pull --ff-only origin integration/falcon-unified-api
 Set-Location frontend
 npm ci
-```
-
-## 2. Elegir API
-
-Render y Docker local son alternativas. Desde `frontend`, crea o edita `.env` local (no lo subas a Git) con una sola dirección:
-
-```ini
-EXPO_PUBLIC_API_URL=https://falcon-api-demo.onrender.com
-```
-
-Para una API en la PC, sustituye la URL por `http://<IPv4-privada-actual>:3000`, sin corchetes; para Web en la misma PC puede usarse `http://127.0.0.1:3000`. La IP privada debe ser accesible desde el teléfono. La URL no admite rutas, consultas ni credenciales. Las variables `EXPO_PUBLIC_` se incluyen en la aplicación: no coloques secretos. Opcionalmente configura `EXPO_PUBLIC_API_TIMEOUT_MS` entre 1000 y 180000 milisegundos; por defecto HTTPS espera 75000 y HTTP local 5000. No se reintentan automáticamente escrituras; si venció el tiempo, comprueba el resultado antes de volver a enviar.
-
-Como alternativa a editar `.env`, desde `frontend` puedes definir la URL para la sesión PowerShell actual. Para una API local disponible en la red:
-
-```powershell
-$env:EXPO_PUBLIC_API_URL = Read-Host 'URL HTTP de la API con IPv4 privada y puerto'
-npx expo start -c
-```
-
-Escribe la dirección real de la PC cuando se solicite. No uses `127.0.0.1` en el teléfono: apunta al propio teléfono. Para Render, desde `frontend`, el ejemplo solicitado por el equipo es:
-
-```powershell
 $env:EXPO_PUBLIC_API_URL = 'https://falcon-api-demo.onrender.com'
-npx expo start -c
+npx expo start --web --clear
 ```
 
-Confirma primero con Emiliano que la dirección y el servicio corresponden a la demo. La URL no es un secreto; nunca pongas contraseñas o JWT en ella.
+Se abrirá el navegador, normalmente en `http://localhost:8081`. Inicia sesión con una cuenta demo y la contraseña que **Emiliano comparta por canal privado**. No pongas contraseñas ni JWT en los comandos o en Git.
 
-## 3. Abrir Expo
+## 3. Ejecutar Expo Go (Android / iPhone)
 
-Desde `frontend`:
+**Alternativa al paso 2.** Cierra el proceso Web con `Ctrl+C`, vuelve a la carpeta principal del repositorio y copia:
 
 ```powershell
-npx expo start -c
+git switch integration/falcon-unified-api
+git pull --ff-only origin integration/falcon-unified-api
+Set-Location frontend
+npm ci
+$env:EXPO_PUBLIC_API_URL = 'https://falcon-api-demo.onrender.com'
+npx expo start --clear
 ```
 
-Abre el QR con Expo Go compatible con SDK 57 en Android o iOS. La disponibilidad de una versión compatible depende de la plataforma; consulta [Expo Go](https://expo.dev/go). Si la red impide alcanzar Metro, revisa el modo túnel de Expo: el túnel no hace pública la API local. Para Web, desde `frontend`:
+Escanea el QR con Expo Go compatible (Android) o con la cámara/Expo Go (iOS). Teléfono y laptop deben poder comunicarse para cargar Metro; **la API sí está en Internet**, no en tu computadora. Si la red impide acceder a Metro, consulta la opción de túnel de Expo; el túnel no resuelve conexiones con una API local inaccesible.
 
-```powershell
-npx expo start --web
-```
+## 4. Comprobar que Render está activo
 
-Web funciona en línea, sin outbox SQLite offline. Android/iOS mantienen el modo offline existente para operaciones admitidas; su prueba física con esta configuración está pendiente.
+Abre en tu navegador:
 
-En **Android**, abre el QR desde Expo Go compatible. En **iOS**, abre el QR con la cámara y confirma que existe una versión de Expo Go compatible para el dispositivo; la compatibilidad física aún no se ha comprobado. Para detener Metro o Web, vuelve a su consola y pulsa `Ctrl+C`. Si la API es local, deténla por separado con el procedimiento Docker indicado abajo.
+- [API: salud](https://falcon-api-demo.onrender.com/health)
+- [API: conexión con PostgreSQL](https://falcon-api-demo.onrender.com/health/db)
+- [Documentación de la API](https://falcon-api-demo.onrender.com/docs)
 
-## 4. Alternativa: Docker con PostgreSQL local
+En el plan gratuito, la primera petición puede tardar alrededor de un minuto al despertar el servicio. El cliente espera por defecto **75 segundos para HTTPS** y **5 segundos para HTTP local**; `EXPO_PUBLIC_API_TIMEOUT_MS` permite configurar de 1000 a 180000 ms si hace falta. Si una operación de escritura expira, **comprueba antes si se guardó**: no la repitas a ciegas.
 
-Desde la raíz, prepara en la sesión PowerShell `FALCON_DOCKER_DB_PASSWORD`, `FALCON_DOCKER_JWT_SECRET` y `FALCON_LOCAL_DB_PASSWORD` mediante entrada oculta según la [guía de demostración](README_DEMO_FALCON.md#modo-opcional-api-docker-con-postgresql-existente). El primer valor es exigido por Compose aunque no se use en este modo. PostgreSQL debe ser accesible desde Docker mediante `host.docker.internal:5432`; consulta al responsable si no lo es. No cambies la configuración de red de PostgreSQL sin autorización.
+## 5. Pruebas rápidas con el equipo
 
-```powershell
-docker compose -f compose.yaml -f compose.local-postgres.yaml up -d --no-deps api
-docker compose -f compose.yaml -f compose.local-postgres.yaml ps
-curl.exe -i http://127.0.0.1:3000/health
-docker compose -f compose.yaml -f compose.local-postgres.yaml logs --tail 100 api
-```
+1. `TI001` (administrador): dashboard, directorio y bandeja de reportes.
+2. `TI005` (editor): crear, editar y retirar una noticia ficticia.
+3. `TI002` (colaborador): consultar Noticias, enviar un reporte identificado y seguir su folio.
+4. Cierra y vuelve a abrir la app; verifica que los cambios siguen disponibles. **Esta prueba de persistencia (Fase 9) sigue pendiente de validación formal.**
+5. `TI006` (auditor): únicamente los eventos y campos técnicos autorizados por la API, sin acceso general a datos confidenciales de quejas.
 
-Se espera HTTP 200 en `/health`. No se ejecutan migraciones ni seed automáticamente sobre `falcon_db`. Al terminar, desde la raíz y con las mismas variables en la sesión, detén sólo la API:
+Los datos son **sintéticos**. Web funciona **en línea**, sin SQLite/outbox offline, y la sesión se pierde al recargar. Android/iOS mantienen su flujo offline para las operaciones admitidas; aún requieren pruebas físicas. La descarga PDF requiere JWT y permisos; el flujo Web usa un archivo temporal. El backend valida los roles aunque no se muestre un botón.
 
-```powershell
-docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
-```
+## 6. Problemas frecuentes
 
-`stop` conserva los volúmenes. Para el modo con PostgreSQL aislado consulta la [guía Docker](README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación). Render utiliza `backend/Dockerfile`, no Docker Compose.
+| Problema | Qué hacer |
+| --- | --- |
+| La API tarda o parece desconectada | Abre `/health`, espera que Render despierte y reintenta. |
+| URL inválida | Verifica `EXPO_PUBLIC_API_URL`: HTTPS con dominio, sin rutas, credenciales ni barra final. |
+| El navegador indica CORS | Pide a Emiliano comprobar que `CORS_ORIGINS` incluya el origen exacto de Expo Web (habitualmente `http://localhost:8081`). No desactives CORS. |
+| Expo usa la dirección anterior | Detén Metro con `Ctrl+C` y vuelve a iniciarlo con `--clear`. |
+| No carga el QR en el teléfono | Confirma Expo Go compatible con SDK 57 y la red entre laptop y teléfono. |
+| 401 / sesión vencida | Inicia sesión de nuevo; no compartas JWT. |
 
-## 5. Problemas frecuentes
+## 7. ¿Y si quiero Docker local?
 
-1. **API sin conexión:** comprueba `/health` desde el dispositivo, la dirección y la red; no expongas PostgreSQL.
-2. **URL inválida:** usa HTTPS con dominio válido o HTTP con IPv4 privada y puerto, sin credenciales ni rutas.
-3. **Render tarda en despertar:** el plan gratuito puede suspenderse y tardar alrededor de un minuto en responder; espera y reintenta manualmente. Consulta [límites actuales](https://render.com/docs/free).
-4. **CORS en Web:** el responsable debe permitir el origen exacto de Expo Web en la configuración del backend; revisa la consola del navegador. No desactives CORS indiscriminadamente.
-5. **JWT expirado:** cierra sesión y vuelve a iniciar sesión; no compartas tokens.
-6. **Caché de Expo:** reinicia con `npx expo start -c` desde `frontend` después de cambiar `.env`.
-7. **Redes distintas:** para la API local, teléfono y PC deben poder comunicarse; el túnel Metro no soluciona la conectividad a la API.
-8. **API disponible, migraciones pendientes:** `/health` no garantiza el catálogo actualizado. Coordina con Emiliano la aplicación autorizada de 005 en Render y verifica `/health/db` y el catálogo; no ejecutes migraciones por tu cuenta.
+Render y Docker local son **alternativas**. Para Docker y PostgreSQL en tu PC sigue la [guía de demo y Docker](README_DEMO_FALCON.md). Esa modalidad requiere configuración y credenciales locales; **no ejecutes migraciones ni seed** sobre `falcon_db` o `falcon_test` sin autorización. Render usa `backend/Dockerfile`, no Docker Compose.
 
-Los endpoints HTTPS, CORS y la descarga PDF requieren validación en el servicio y dispositivos reales. La guía de [Render](README_RENDER_FALCON.md) describe su configuración y limitaciones.
+Más información: [README principal](README.md) · [Guía Render](README_RENDER_FALCON.md) · [Manual técnico](docs/MANUAL_TECNICO_FALCON.md) · [Manual de usuario](docs/MANUAL_USUARIO_FALCON.md).
