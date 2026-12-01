@@ -252,6 +252,7 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     const result = await pool.query<{
       newsPublished: number; newsRetired: number; directoryActive: number;
       total: number; categories: { code: string; name: string; count: number }[];
+      byArea: { area: string; total: number; active: number; highOrCritical: number }[];
       activeCreatedAt: Date[]; asOf: Date;
       open: number; inProgress: number; resolved: number; closed: number;
       low: number; medium: number; high: number; critical: number; unclassified: number;
@@ -266,6 +267,19 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
         (SELECT COALESCE(json_agg(json_build_object('code', c.codigo, 'name', c.nombre, 'count', c.n) ORDER BY c.nombre, c.codigo), '[]'::json)
          FROM (SELECT cat.codigo, cat.nombre, COUNT(*)::int AS n FROM quejas qc
            JOIN categorias_queja cat ON cat.id = qc.categoria_id GROUP BY cat.id) c) AS categories,
+        (SELECT COALESCE(json_agg(json_build_object('area', a.area, 'total', a.total, 'active', a.active, 'highOrCritical', a."highOrCritical") ORDER BY a.total DESC, a.area ASC), '[]'::json)
+         FROM (
+           SELECT
+             COALESCE(NULLIF(TRIM(c.area), ''), 'Sin área / Histórico') AS area,
+             COUNT(*)::int AS total,
+             COUNT(*) FILTER (WHERE e.codigo IN ('RECEIVED', 'UNDER_REVIEW'))::int AS active,
+             COUNT(*) FILTER (WHERE q.gravedad IN ('ALTA', 'CRITICA'))::int AS "highOrCritical"
+           FROM quejas q
+           JOIN estados_queja e ON e.id = q.estado_id
+           LEFT JOIN usuarios u ON q.remitente_usuario_id = u.id
+           LEFT JOIN colaboradores c ON u.colaborador_id = c.id
+           GROUP BY COALESCE(NULLIF(TRIM(c.area), ''), 'Sin área / Histórico')
+         ) a) AS "byArea",
         COUNT(*) FILTER (WHERE e.codigo = 'RECEIVED')::int AS open,
         COUNT(*) FILTER (WHERE e.codigo = 'UNDER_REVIEW')::int AS "inProgress",
         COUNT(*) FILTER (WHERE e.codigo = 'RESOLVED')::int AS resolved,
@@ -285,7 +299,7 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     const nextDueAt = deadlines.filter((item) => !item.overdue).map((item) => item.dueAt).sort()[0] ?? null;
     return {
       news: { published: row.newsPublished, retired: row.newsRetired },
-      complaints: { total: row.total, categories: row.categories,
+      complaints: { total: row.total, categories: row.categories, byArea: row.byArea,
         responseTime: { averageMinutes: null, sampleSize: 0, definition: 'Primera respuesta: no existe una fecha verificable.' },
         businessDeadline: { provisional: true, active: deadlines.length, overdue, within: deadlines.length - overdue,
           nextDueAt, asOf: new Date(row.asOf).toISOString() },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import AreaComplaintsChart from '../components/area-complaints-chart';
 import { COLORS } from '../constants/colors';
 import { DashboardError, fetchAdminDashboard, visibleComplaintCounts, type AdminDashboardSummary } from '../features/admin/dashboard';
 
@@ -62,6 +63,10 @@ export default function AdminDashboardScreen({ name, token, online, onNews, onCo
           <Text style={styles.help}>Próximo vencimiento: {summary?.complaints.businessDeadline.nextDueAt ? new Date(summary.complaints.businessDeadline.nextDueAt).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' }) : 'No disponible'}</Text>
           <Text style={styles.help}>Gravedad — Baja: {count(summary?.complaints.severity.low)} · Media: {count(summary?.complaints.severity.medium)} · Alta: {count(summary?.complaints.severity.high)} · Crítica: {count(summary?.complaints.severity.critical)} · Sin clasificar: {count(summary?.complaints.severity.unclassified)}</Text>
         </View>
+        <AreaComplaintsChart
+          byArea={summary?.complaints.byArea}
+          totalComplaints={summary?.complaints.total}
+        />
       </View>
       {state === 'ready' && summary && summary.news.published === 0 && summary.directory.active === 0 &&
         summary.complaints.open + summary.complaints.inProgress + summary.complaints.resolved + summary.complaints.closed === 0 && <Text style={styles.help}>Todavía no hay datos para mostrar.</Text>}

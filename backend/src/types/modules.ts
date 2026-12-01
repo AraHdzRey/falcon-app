@@ -170,9 +170,17 @@ export type MutationResult<T> =
   | { status: 'ok'; value: T }
   | { status: 'not_found' | 'conflict' | 'self_action' | 'last_admin' };
 
+export interface AreaComplaintMetric {
+  area: string;
+  total: number;
+  active: number;
+  highOrCritical: number;
+}
+
 export interface AdminDashboardSummary {
   news: { published: number; retired: number };
   complaints: { total: number; categories: { code: string; name: string; count: number }[];
+    byArea: AreaComplaintMetric[];
     responseTime: { averageMinutes: null; sampleSize: 0; definition: string };
     businessDeadline: { provisional: true; active: number; overdue: number; within: number; nextDueAt: string | null; asOf: string };
     open: number; inProgress: number; resolved: number; closed: number;
