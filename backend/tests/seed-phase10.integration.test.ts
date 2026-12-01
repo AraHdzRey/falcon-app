@@ -33,6 +33,16 @@ test('seed sintético real: integridad, idempotencia y conservación de cambios'
         (SELECT COUNT(*) FROM colaboradores WHERE correo NOT LIKE '%@example.test')
       )::text AS n`);
       assert.equal(problems.rows[0]?.n, '0');
+      const categoryCoverage = await pool.query<{ n: string }>(`SELECT COUNT(DISTINCT c.codigo)::text AS n
+        FROM quejas q JOIN categorias_queja c ON c.id=q.categoria_id
+        WHERE c.codigo = ANY($1::text[])`, [[
+        'COMEDOR', 'RESPONSABILIDAD_SOCIAL', 'SERVICIOS_INTERNOS', 'LIDERAZGO_TRATO', 'CONDICIONES_LABORALES',
+      ]]);
+      assert.equal(categoryCoverage.rows[0]?.n, '5');
+      const author = await pool.query<{ employee: string }>(`SELECT c.numero_empleado AS employee
+        FROM noticias n JOIN usuarios u ON u.id=n.creado_por JOIN colaboradores c ON c.id=u.colaborador_id
+        WHERE n.id='20000000-0000-4000-8000-000000000003'`);
+      assert.equal(author.rows[0]?.employee, 'TI011');
       const user = await pool.query<{ id: string }>("SELECT u.id::text AS id FROM usuarios u JOIN colaboradores c ON c.id=u.colaborador_id WHERE c.numero_empleado='TI002'");
       const userId = user.rows[0]?.id;
       assert.ok(userId);
@@ -42,6 +52,8 @@ test('seed sintético real: integridad, idempotencia y conservación de cambios'
         await client.query('UPDATE usuarios SET token_version=7 WHERE id=$1', [userId]);
         await client.query('DELETE FROM usuario_roles WHERE usuario_id=$1', [userId]);
         await client.query("INSERT INTO usuario_roles (usuario_id,rol_id,es_principal) SELECT $1,id,TRUE FROM roles WHERE codigo='auditor'", [userId]);
+        await client.query(`UPDATE quejas SET categoria_id=(SELECT id FROM categorias_queja WHERE codigo='PROCESOS')
+          WHERE id='10000000-0000-4000-8000-000000000001'`);
         const next = await pool.query<{ version: string }>('UPDATE sync_state SET version=version+1 WHERE id=1 RETURNING version::text');
         await client.query("UPDATE noticias SET activo=FALSE, version=$1 WHERE id='20000000-0000-4000-8000-000000000001'", [next.rows[0]!.version]);
         await client.query('COMMIT');

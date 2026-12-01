@@ -1,0 +1,288 @@
+{
+  "collaborators": [
+    {
+      "name": "Daniel Vega Torres",
+      "position": "Coordinador de Plataforma y Sistemas Internos",
+      "area": "Tecnologías de Información"
+    },
+    {
+      "name": "Mariana López Ruiz",
+      "position": "Líder de Área de Operaciones y Logística",
+      "area": "Operaciones"
+    },
+    {
+      "name": "Carlos Méndez Soto",
+      "position": "Especialista de Desarrollo Organizacional",
+      "area": "Capital Humano"
+    },
+    {
+      "name": "Fernanda Pérez Mora",
+      "position": "Especialista de Atención y Seguimiento Organizacional",
+      "area": "Calidad y Mejora Continua"
+    },
+    {
+      "name": "Ricardo Luna Castro",
+      "position": "Editor de Comunicación Interna y Cultura",
+      "area": "Comunicación Institucional"
+    },
+    {
+      "name": "Andrea Salgado Reyes",
+      "position": "Auditora de Cumplimiento y Control Interno",
+      "area": "Contraloría y Auditoría"
+    },
+    {
+      "name": "Miguel Torres Luna",
+      "position": "Administrador de Infraestructura y Continuidad Operativa",
+      "area": "Tecnologías de Información"
+    },
+    {
+      "name": "Laura Méndez Ortiz",
+      "position": "Analista Contable y de Control Presupuestal",
+      "area": "Finanzas y Contabilidad"
+    },
+    {
+      "name": "Jorge Navarro Gil",
+      "position": "Coordinador de Bienestar y Relaciones Laborales",
+      "area": "Capital Humano"
+    },
+    {
+      "name": "Sofía Campos Vera",
+      "position": "Analista de Escucha Activa y Clima Laboral",
+      "area": "Calidad y Mejora Continua"
+    },
+    {
+      "name": "Emilio Rojas Peña",
+      "position": "Coordinador de Contenidos y Medios Internos",
+      "area": "Comunicación Institucional"
+    },
+    {
+      "name": "Valeria Cruz Solís",
+      "position": "Especialista en Revisión de Procesos y Trazabilidad",
+      "area": "Contraloría y Auditoría"
+    },
+    {
+      "name": "Hugo Serrano Paz",
+      "position": "Líder de Seguridad de la Información y Accesos",
+      "area": "Tecnologías de Información"
+    },
+    {
+      "name": "Natalia Fuentes Mar",
+      "position": "Supervisora de Servicios Generales y Comedor",
+      "area": "Servicios Internos"
+    },
+    {
+      "name": "Iván Romero Cid",
+      "position": "Especialista de Capacitación y Talento",
+      "area": "Capital Humano"
+    },
+    {
+      "name": "Paula Silva Neri",
+      "position": "Coordinadora de Seguimiento de Casos Internos",
+      "area": "Calidad y Mejora Continua"
+    },
+    {
+      "name": "Óscar Cabrera Luz",
+      "position": "Especialista de Campañas y Difusión Corporativa",
+      "area": "Comunicación Institucional"
+    },
+    {
+      "name": "Diana Ponce Valle",
+      "position": "Auditora de Seguridad Operativa y Normatividad",
+      "area": "Contraloría y Auditoría"
+    },
+    {
+      "name": "Mateo Lara Rey",
+      "position": "Arquitecto de Soluciones Digitales",
+      "area": "Tecnologías de Información"
+    },
+    {
+      "name": "Elena Vázquez Ríos",
+      "position": "Líder de Área de Atención y Soporte Administrativo",
+      "area": "Administración"
+    }
+  ],
+  "news": [
+    {
+      "title": "Renovación del menú saludable y horarios extendidos en el comedor",
+      "body": "En atención a las sugerencias recibidas a través de Falcón te escucha, el área de Servicios Internos informa la incorporación de tres nuevas opciones balanceadas en el menú diario del comedor corporativo. Asimismo, el horario de comida se amplía de 13:00 a 16:00 horas para facilitar el flujo por turnos y reducir tiempos de espera en línea.",
+      "imageUrl": "https://images.unsplash.com/photo-1464195643332-1f236b1c2255?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI005"
+    },
+    {
+      "title": "Calendario de cierre operativo y guardias de fin de año 2026",
+      "body": "Compartimos el calendario institucional de cierre de año para todas las áreas de FALCÓN. La recepción de solicitudes administrativas ordinarias concluirá el viernes 18 de diciembre. Los equipos con operación continua deberán registrar su rol de guardias con Capital Humano y su Líder de Área a más tardar el 11 de diciembre.",
+      "imageUrl": "https://images.unsplash.com/photo-1414919823178-e9d9d0afd0ac?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI005"
+    },
+    {
+      "title": "Jornada de voluntariado FALCÓN: reforestación y acopio invernal",
+      "body": "Invitamos a todas las personas colaboradoras a participar en la campaña anual de Responsabilidad Social de FALCÓN. Contaremos con centros de acopio de ropa invernal en la recepción principal y una jornada sabatina de mantenimiento de áreas verdes comunitarias. Registra tu participación con el equipo de Comunicación Institucional.",
+      "imageUrl": "https://images.unsplash.com/photo-1444221265650-120e3a097239?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI011"
+    },
+    {
+      "title": "Nuevo protocolo de mantenimiento y reserva de salas de juntas",
+      "body": "El equipo de Servicios Internos completó la revisión preventiva de aire acondicionado, iluminación LED y conectividad en las salas de reuniones. Recordamos liberar las reservaciones que no vayan a ocuparse con al menos 30 minutos de anticipación y reportar cualquier requerimiento de insumos desde la aplicación.",
+      "imageUrl": "https://images.unsplash.com/photo-1461782296610-c552d61b149a?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI005"
+    },
+    {
+      "title": "Reconocimiento trimestral a equipos de liderazgo colaborativo",
+      "body": "Durante este trimestre reconocemos a los equipos de Operaciones, Calidad y Capital Humano por implementar sesiones breves de retroalimentación semanal y mejorar sus indicadores de clima organizacional. Agradecemos a cada líder de área por fomentar un trato respetuoso, claro y empático.",
+      "imageUrl": "https://images.unsplash.com/photo-1461701204332-2aa3db5b20c8?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI017"
+    },
+    {
+      "title": "Guía actualizada de prestaciones, fondo de ahorro y constancias",
+      "body": "Ya se encuentra disponible el resumen informativo sobre las prestaciones de cierre de ciclo, incluyendo fechas programadas de fondo de ahorro, solicitud de constancias laborales y orientación sobre pólizas de bienestar. Para atención personalizada, acércate a la ventanilla de Capital Humano en horario de 09:00 a 14:00 horas.",
+      "imageUrl": "https://images.unsplash.com/photo-1488998527040-85054a85150e?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI001"
+    },
+    {
+      "title": "Recomendaciones de ergonomía y seguridad en estaciones de trabajo",
+      "body": "Te invitamos a revisar la altura de tu monitor, mantener despejados los pasillos de evacuación y reportar sillas o luminarias que requieran ajuste. Nuestro programa de Condiciones Laborales contempla recorridos quincenales para asegurar espacios cómodos y seguros para todo el personal.",
+      "imageUrl": "https://images.unsplash.com/photo-1491336440196-6d4fee45a05e?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI011"
+    },
+    {
+      "title": "Lanzamiento de mejoras en el buzón Falcón te escucha",
+      "body": "Actualizamos la experiencia de Falcón te escucha para brindarte mayor claridad sobre el seguimiento de cada queja, sugerencia o incidencia. Tus reportes cuentan con un folio único de rastreo y cinco categorías enfocadas en Comedor, Responsabilidad Social, Servicios Internos, Liderazgo y Trato, y Condiciones Laborales.",
+      "imageUrl": "https://images.unsplash.com/photo-1421882046699-09a0ff4ffb1b?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI005"
+    },
+    {
+      "title": "Aviso concluido: mantenimiento eléctrico en estacionamiento norte",
+      "body": "Se informa que los trabajos programados de mantenimiento preventivo en las luminarias del estacionamiento norte concluyeron satisfactoriamente. Esta publicación permanece como referencia histórica inactiva para validar bajas lógicas y sincronización offline.",
+      "imageUrl": "https://images.unsplash.com/photo-1494607282500-da659ea65e90?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI005"
+    },
+    {
+      "title": "Convocatoria cerrada: registro al taller de inducción de otoño",
+      "body": "El registro para las sesiones de inducción del mes de noviembre ha finalizado. Las próximas fechas de bienvenida para nuevas personas colaboradoras se publicarán en la primera semana de enero de 2027.",
+      "imageUrl": "https://images.unsplash.com/photo-1466786784937-3e682c802b14?auto=format&fit=crop&w=1200&q=80",
+      "authorEmployeeNumber": "TI017"
+    }
+  ],
+  "complaints": [
+    {
+      "subject": "Temperatura irregular en la barra caliente del comedor en el segundo turno",
+      "description": "Durante esta semana los platillos servidos después de las 14:30 horas en la línea 2 del comedor han salido tibios. Solicito revisar el termostato de las charolas térmicas para conservar la temperatura adecuada en ambos turnos.",
+      "followUpNote": null,
+      "category_005": "COMEDOR"
+    },
+    {
+      "subject": "Contenedores de separación de PET y tapitas para donación en áreas comunes",
+      "description": "Propongo instalar contenedores identificados junto a las estaciones de café para recolectar botellas PET y tapitas de plástico destinadas a campañas de apoyo social local, publicando cada mes el volumen entregado.",
+      "followUpNote": "En evaluación conjunta con Comunicación Institucional y Servicios Internos para definir ubicación de contenedores.",
+      "category_005": "RESPONSABILIDAD_SOCIAL"
+    },
+    {
+      "subject": "Falla intermitente del aire acondicionado en Sala de Capacitación 2",
+      "description": "El equipo de climatización de la Sala de Capacitación 2 se apaga después de 40 minutos de uso continuo y genera ruido en la rejilla superior, afectando las sesiones grupales vespertinas.",
+      "followUpNote": "Mantenimiento interno reemplazó el sensor térmico y realizó limpieza de filtros; en observación durante 48 horas antes del cierre definitivo.",
+      "category_005": "SERVICIOS_INTERNOS"
+    },
+    {
+      "subject": "Llamados de atención en público durante cambios de turno operativo",
+      "description": "En dos ocasiones recientes se realizaron observaciones sobre errores de captura frente a todo el grupo durante la junta matutina, generando tensión en el equipo. Se solicita que la retroalimentación individual se realice en privado.",
+      "followUpNote": "Capital Humano realizó sesión de alineación con la coordinación del área y estableció acuerdo formal de retroalimentación uno a uno. Caso cerrado con seguimiento favorable.",
+      "category_005": "LIDERAZGO_TRATO"
+    },
+    {
+      "subject": "Digitalización de solicitud de constancias laborales y comprobantes de prestaciones",
+      "description": "Sugiero habilitar un formato único con tiempos de entrega definidos para solicitar constancias laborales y cartas de antigüedad sin necesidad de desplazarse físicamente a ventanilla.",
+      "followUpNote": null,
+      "category_005": "CONDICIONES_LABORALES"
+    },
+    {
+      "subject": "Demora en reposición de agua purificada y cubiertos en hora pico",
+      "description": "Entre las 14:00 y 14:40 horas se agotan con frecuencia los vasos limpios y el dispensador central de agua en el comedor. Sería de gran ayuda reforzar el abastecimiento previo al ingreso del segundo bloque.",
+      "followUpNote": "Se solicitó al proveedor del comedor un rondín adicional de abastecimiento a las 13:45 horas; en verificación esta semana.",
+      "category_005": "COMEDOR"
+    },
+    {
+      "subject": "Desperdicio de papel por impresiones a una sola cara en reportes internos",
+      "description": "Se observa un alto volumen de hojas impresas por una sola cara en las charolas de reciclaje del piso 2. Se solicita configurar por defecto la impresión a doble cara para reducir la huella ambiental.",
+      "followUpNote": "TI aplicó la política predeterminada de impresión dúplex en las colas compartidas y colocó señalética de ahorro de papel.",
+      "category_005": "RESPONSABILIDAD_SOCIAL"
+    },
+    {
+      "subject": "Reposición urgente de luminarias en pasillo de archivo contable",
+      "description": "Dos lámparas fluorescentes del pasillo de archivo de Finanzas parpadean constantemente y dejan poca visibilidad al consultar cajas en los estantes inferiores.",
+      "followUpNote": "Servicios Internos sustituyó los dos paneles por luminarias LED de luz neutra y verificó el interruptor general. Caso cerrado.",
+      "category_005": "SERVICIOS_INTERNOS"
+    },
+    {
+      "subject": "Avisos de cambio de prioridad con poca anticipación al cierre del día",
+      "description": "En varias ocasiones se han asignado entregables urgentes faltando quince minutos para la salida sin visibilidad previa de la carga semanal. Se propone una breve reunión de priorización los lunes.",
+      "followUpNote": null,
+      "category_005": "LIDERAZGO_TRATO"
+    },
+    {
+      "subject": "Sillas operativas con pistón vencido en el bloque administrativo B",
+      "description": "Cuatro sillas de la isla administrativa B pierden altura al sentarse y carecen de soporte lumbar firme, ocasionando incomodidad tras jornadas prolongadas frente al equipo.",
+      "followUpNote": "Se levantó inventario de las cuatro unidades afectadas para reemplazo con el lote de mobiliario ergonómico de diciembre.",
+      "category_005": "CONDICIONES_LABORALES"
+    },
+    {
+      "subject": "Etiquetado claro de alérgenos comunes en el menú diario del comedor",
+      "description": "Solicito incluir iconos o etiquetas visibles cuando los platillos del día contengan lácteos, gluten, cacahuate o mariscos, para prevenir reacciones alérgicas entre el personal.",
+      "followUpNote": "El comité de comedor implementó tarjetas de identificación de ingredientes y alérgenos en cada estación de servicio; pendiente validación final.",
+      "category_005": "COMEDOR"
+    },
+    {
+      "subject": "Rampa de acceso peatonal obstruida temporalmente por cajas de proveedor",
+      "description": "Durante la descarga matutina se dejaron cajas sobre la rampa de accesibilidad de la entrada lateral por más de una hora, dificultando el paso seguro de personas con movilidad reducida.",
+      "followUpNote": "Se delimitó la zona exclusiva de descarga y se instruyó a recepción y vigilancia mantener libre la rampa peatonal en todo momento. Caso cerrado.",
+      "category_005": "RESPONSABILIDAD_SOCIAL"
+    },
+    {
+      "subject": "Falta de insumos básicos de papelería y marcadores en Sala de Juntas B",
+      "description": "Los marcadores para pizarrón blanco de la Sala B están secos y no hay borrador disponible desde el lunes. Solicito incluir una revisión semanal de insumos en las salas compartidas.",
+      "followUpNote": null,
+      "category_005": "SERVICIOS_INTERNOS"
+    },
+    {
+      "subject": "Estandarizar minutas breves de acuerdos tras reuniones interdepartamentales",
+      "description": "Propongo que al concluir cada reunión entre áreas se comparta un resumen de cinco puntos con responsables y fechas compromiso para evitar malentendidos en el seguimiento.",
+      "followUpNote": "Calidad y Comunicación Interna están diseñando una plantilla ligera de acuerdos para compartir con los líderes de área.",
+      "category_005": "LIDERAZGO_TRATO"
+    },
+    {
+      "subject": "Aclaración sobre cálculo y fechas de pago de horas extraordinarias en cierre mensual",
+      "description": "Tres integrantes del turno vespertino tienen dudas sobre la fecha de corte en la que se reflejan las horas adicionales autorizadas durante la primera quincena.",
+      "followUpNote": "Capital Humano y Nómina revisaron el registro de asistencia, confirmaron el corte aplicable y publicaron una guía explicativa del calendario de incidencias.",
+      "category_005": "CONDICIONES_LABORALES"
+    },
+    {
+      "subject": "Revisión y reemplazo de dos hornos de microondas en área de comedor",
+      "description": "Dos de los cuatro hornos de microondas para quienes traen alimentos de casa no calientan de manera uniforme, provocando filas de más de veinte minutos a las 14:00 horas.",
+      "followUpNote": "Se retiraron las dos unidades con falla y se instalaron tres hornos nuevos de uso comercial en la barra auxiliar. Caso cerrado.",
+      "category_005": "COMEDOR"
+    },
+    {
+      "subject": "Reconocimiento y horas compensatorias para participantes de brigadas voluntarias",
+      "description": "Sugiero otorgar una constancia de participación y flexibilidad de horario el lunes posterior a quienes colaboran en las jornadas sabatinas de voluntariado comunitario.",
+      "followUpNote": null,
+      "category_005": "RESPONSABILIDAD_SOCIAL"
+    },
+    {
+      "subject": "Baja presión de agua en lavabos de sanitarios del segundo nivel",
+      "description": "Desde el martes se percibe muy poca presión de agua en dos llaves de los sanitarios del piso 2 durante la tarde. Se solicita revisión de válvulas o sensores automáticos.",
+      "followUpNote": "Equipo de mantenimiento programó purga de línea hidráulica y limpieza de filtros de electroválvulas para este viernes.",
+      "category_005": "SERVICIOS_INTERNOS"
+    },
+    {
+      "subject": "Respeto a horarios de desconexión en canales de mensajería interna",
+      "description": "Se han enviado solicitudes no urgentes después de las 21:00 horas esperando confirmación inmediata. Se solicita definir lineamientos claros sobre qué constituye una urgencia operativa fuera de turno.",
+      "followUpNote": "Se difundió el protocolo de comunicación asincrónica y guardias operativas con los líderes de área; en seguimiento con el equipo.",
+      "category_005": "LIDERAZGO_TRATO"
+    },
+    {
+      "subject": "Reposición de cintas antiderrapantes e iluminación en escalera de emergencia",
+      "description": "Las cintas antiderrapantes de los primeros seis escalones de la salida de emergencia sur presentan desgaste y requieren reemplazo preventivo antes de la temporada de lluvias invernales.",
+      "followUpNote": "Se colocaron cintas fotoluminiscentes antiderrapantes nuevas en toda la escalera sur y se verificó la lámpara de emergencia. Caso cerrado.",
+      "category_005": "CONDICIONES_LABORALES"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import {
   seedAuditEvents,
   seedCollaborators,
   seedComplaintCategories,
+  seedComplaintCategories005,
   seedComplaints,
   seedComplaintStatuses,
   seedNews,
@@ -103,6 +104,14 @@ export const runSeed = async (): Promise<void> => {
       if (!id) throw new Error('Categoría sintética no disponible');
       categoryIds.set(code, id);
     }
+    // 005 es requisito previo: nunca crear ni reasignar categorías desde el seed.
+    for (const code of seedComplaintCategories005) {
+      const existing = await client.query<{ id: number }>(
+        'SELECT id FROM categorias_queja WHERE codigo = $1 AND activo = TRUE', [code],
+      );
+      if (!existing.rows[0]) throw new Error(`Categoría 005 ausente: ${code}; aplica primero las migraciones autorizadas`);
+      categoryIds.set(code, existing.rows[0].id);
+    }
     await client.query(
       `INSERT INTO categorias_queja (codigo, nombre, activo)
        SELECT 'SUGERENCIA', 'Sugerencia', FALSE
@@ -127,12 +136,12 @@ export const runSeed = async (): Promise<void> => {
       statusIds.set(code, id);
     }
 
-    const newsAuthorId = userIds.get('TI005');
-    if (!newsAuthorId) throw new Error('No existe el editor dummy TI005');
     // Mismo orden que las operaciones de Noticias: primero bloquear la versión central.
     const syncState = await client.query('SELECT version FROM sync_state WHERE id = 1 FOR UPDATE');
     if (syncState.rowCount !== 1) throw new Error('Estado de sincronización ausente');
     for (const news of seedNews) {
+      const newsAuthorId = userIds.get(news.authorEmployeeNumber);
+      if (!newsAuthorId) throw new Error('Autor sintético no disponible');
       const existing = await client.query('SELECT 1 FROM noticias WHERE id = $1', [news.id]);
       if (existing.rowCount) continue;
       const next = await client.query<{ version: string }>(
