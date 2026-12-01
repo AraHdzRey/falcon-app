@@ -20,7 +20,7 @@ test('valida indicadores reales, incluyendo cero y clasificación desconocida', 
 test('dashboard usa Bearer y distingue sesión revocada, permisos y fallo de red', async () => {
   const original = globalThis.fetch;
   const originalUrl = process.env.EXPO_PUBLIC_API_URL;
-  process.env.EXPO_PUBLIC_API_URL = 'http://192.0.2.1:3000';
+  process.env.EXPO_PUBLIC_API_URL = 'http://10.0.0.1:3000';
   try {
     let status = 200;
     globalThis.fetch = async (input, init) => {

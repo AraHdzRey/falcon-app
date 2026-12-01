@@ -121,7 +121,7 @@ const withMockedFetch = async (
 ): Promise<void> => {
   const originalFetch = globalThis.fetch;
   const originalApiUrl = process.env.EXPO_PUBLIC_API_URL;
-  process.env.EXPO_PUBLIC_API_URL = 'http://192.0.2.20:3000';
+  process.env.EXPO_PUBLIC_API_URL = 'http://10.0.0.20:3000';
   globalThis.fetch = handler;
   try {
     await action();
@@ -427,11 +427,11 @@ test('endpoints de administrador (bandeja, detalle, evaluación y PDF) respetan 
 
       assert.equal(
         getComplaintPdfUrl({ scope: 'summary', filters: { severity: 'CRITICA' } }),
-        'http://192.0.2.20:3000/admin/complaints/report.pdf?severity=CRITICA',
+        'http://10.0.0.20:3000/admin/complaints/report.pdf?severity=CRITICA',
       );
       assert.equal(
         getComplaintPdfUrl({ scope: 'single', complaintId: sampleComplaintRecord.id }),
-        `http://192.0.2.20:3000/admin/complaints/${sampleComplaintRecord.id}/report.pdf`,
+        `http://10.0.0.20:3000/admin/complaints/${sampleComplaintRecord.id}/report.pdf`,
       );
     },
   );

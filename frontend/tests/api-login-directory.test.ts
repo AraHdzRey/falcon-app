@@ -6,7 +6,7 @@ test('login y directorio usan el contrato de la API y Bearer', async () => {
   const originalFetch = globalThis.fetch;
   const originalUrl = process.env.EXPO_PUBLIC_API_URL;
   const calls: { url: string; init?: RequestInit }[] = [];
-  process.env.EXPO_PUBLIC_API_URL = 'http://192.0.2.1:3000';
+  process.env.EXPO_PUBLIC_API_URL = 'http://10.0.0.1:3000';
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     calls.push({ url, init });

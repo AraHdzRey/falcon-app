@@ -6,7 +6,7 @@ import { createNewsOnline } from '../src/api/client';
 
 test('Web usa la API en línea, aísla usuarios y descarta datos al perder conexión', async () => {
   const oldFetch = globalThis.fetch; const oldUrl = process.env.EXPO_PUBLIC_API_URL;
-  process.env.EXPO_PUBLIC_API_URL = 'http://192.0.2.1:3000';
+  process.env.EXPO_PUBLIC_API_URL = 'http://10.0.0.1:3000';
   try {
     const profile = { id: 1, collaboratorId: 1, employeeNumber: 'SYN01', name: 'Demo', role: 'administrador' };
     await initializeDatabase(1);
@@ -27,7 +27,7 @@ test('Web usa la API en línea, aísla usuarios y descarta datos al perder conex
 
 test('publicación Web usa POST autenticado y no crea una cola offline', async () => {
   const oldFetch = globalThis.fetch; const oldUrl = process.env.EXPO_PUBLIC_API_URL;
-  process.env.EXPO_PUBLIC_API_URL = 'http://192.0.2.1:3000';
+  process.env.EXPO_PUBLIC_API_URL = 'http://10.0.0.1:3000';
   try {
     globalThis.fetch = async (url, init) => {
       assert.ok(String(url).endsWith('/news')); assert.equal(init?.method, 'POST');

@@ -40,7 +40,7 @@ const withMockedFetch = async (
 ): Promise<void> => {
   const originalFetch = globalThis.fetch;
   const originalApiUrl = process.env.EXPO_PUBLIC_API_URL;
-  process.env.EXPO_PUBLIC_API_URL = 'http://192.0.2.20:3000';
+  process.env.EXPO_PUBLIC_API_URL = 'http://10.0.0.20:3000';
   globalThis.fetch = handler;
   try {
     await action();
@@ -162,9 +162,9 @@ test('listNews consulta GET /news con y sin ?search= usando Bearer token', async
   );
 
   assert.deepEqual(calls, [
-    { url: 'http://192.0.2.20:3000/news', auth: 'Bearer token-demo' },
+    { url: 'http://10.0.0.20:3000/news', auth: 'Bearer token-demo' },
     {
-      url: 'http://192.0.2.20:3000/news?search=mantenimiento%20TI',
+      url: 'http://10.0.0.20:3000/news?search=mantenimiento%20TI',
       auth: 'Bearer token-demo',
     },
   ]);
@@ -255,7 +255,7 @@ test('updateNews envía PATCH /news/:id con title y body y maneja errores HTTP',
 
   assert.equal(calls.length, 3);
   assert.deepEqual(calls[0], {
-    url: `http://192.0.2.20:3000/news/${sampleNews[0]!.id}`,
+    url: `http://10.0.0.20:3000/news/${sampleNews[0]!.id}`,
     method: 'PATCH',
     auth: 'Bearer token-editor',
     body: JSON.stringify({
@@ -335,7 +335,7 @@ test('deactivateNews envía PATCH /news/:id/deactivate y maneja 200, 403 y 404',
 
   assert.equal(calls.length, 3);
   assert.deepEqual(calls[0], {
-    url: `http://192.0.2.20:3000/news/${sampleNews[0]!.id}/deactivate`,
+    url: `http://10.0.0.20:3000/news/${sampleNews[0]!.id}/deactivate`,
     method: 'PATCH',
     auth: 'Bearer token-admin',
   });

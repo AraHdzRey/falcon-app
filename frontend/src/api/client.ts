@@ -54,39 +54,62 @@ export interface FalconSession {
   user: FalconUser;
 }
 
+const validPort = (value: string): boolean => /^\d{1,5}$/.test(value) && Number(value) > 0 && Number(value) <= 65535;
+
 export const normalizeApiUrl = (value: string | undefined): string => {
-  const url = value?.trim().replace(/\/+$/, '');
-  if (!url) {
-    throw new Error(
-      'Configura EXPO_PUBLIC_API_URL con la IP LAN de la computadora host.',
-    );
+  const input = value?.trim();
+  if (!input) throw new Error('Configura EXPO_PUBLIC_API_URL con la dirección de la API.');
+  const https = /^https:\/\/([^\/:?#@]+)(?::(\d+))?\/?$/i.exec(input);
+  if (https) {
+    const host = https[1]!.toLowerCase();
+    const labels = host.split('.');
+    const validHost = host.length <= 253 && labels.length >= 2 && labels.every((label) =>
+      label.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)) &&
+      /^[a-z](?:[a-z0-9-]*[a-z0-9])?$/.test(labels[labels.length - 1]!);
+    if (validHost && (!https[2] || validPort(https[2]))) return `https://${host}${https[2] ? `:${https[2]}` : ''}`;
   }
-  if (!/^http:\/\/(?:\d{1,3}\.){3}\d{1,3}:\d+$/.test(url)) {
-    throw new Error(
-      'EXPO_PUBLIC_API_URL debe usar http://<IP_LAN>:<PUERTO> durante el piloto.',
-    );
+  const http = /^http:\/\/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d+)\/?$/i.exec(input);
+  if (http && validPort(http[5]!)) {
+    const octets = http.slice(1, 5);
+    const parts = octets.map(Number);
+    const validIp = octets.every((part, index) => (part === '0' || !part.startsWith('0')) && parts[index]! <= 255);
+    const [first, second] = parts;
+    const local = first === 10 || (first === 172 && second! >= 16 && second! <= 31) ||
+      (first === 192 && second === 168) || (first === 127 && second === 0 && parts[2] === 0 && parts[3] === 1);
+    if (validIp && local) return `http://${octets.join('.')}:${http[5]}`;
   }
-  return url;
+  throw new Error('EXPO_PUBLIC_API_URL debe ser HTTPS con dominio válido o HTTP con IP privada y puerto, sin rutas ni credenciales.');
 };
 
-const apiBaseUrl = (): string =>
-  normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL);
+const apiBaseUrl = (): string => normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL);
 
-const apiFetch = async (
-  url: string,
-  init: RequestInit = {},
-): Promise<Response> => {
+export const apiTimeoutMs = (url: string, configured: string | undefined): number => {
+  if (configured !== undefined && configured !== '') {
+    if (!/^\d+$/.test(configured)) throw new Error('EXPO_PUBLIC_API_TIMEOUT_MS debe ser un entero entre 1000 y 180000.');
+    const value = Number(configured);
+    if (!Number.isSafeInteger(value) || value < 1000 || value > 180000) throw new Error('EXPO_PUBLIC_API_TIMEOUT_MS debe ser un entero entre 1000 y 180000.');
+    return value;
+  }
+  return url.startsWith('https://') ? 75000 : 5000;
+};
+
+export const apiFetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
+  const timeoutMs = apiTimeoutMs(url, process.env.EXPO_PUBLIC_API_TIMEOUT_MS);
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5_000);
+  let timedOut = false;
+  const forwardAbort = () => controller.abort();
+  if (init.signal?.aborted) controller.abort();
+  else init.signal?.addEventListener('abort', forwardAbort, { once: true });
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('La API local no respondió en cinco segundos.');
-    }
-    throw error;
+    if (timedOut) throw new Error('La API tardó demasiado en responder. Revisa la conexión y vuelve a intentar.');
+    if (init.signal?.aborted) throw error;
+    throw new Error('No se pudo conectar con la API. Revisa la red y vuelve a intentar.');
   } finally {
     clearTimeout(timeout);
+    init.signal?.removeEventListener('abort', forwardAbort);
   }
 };
 

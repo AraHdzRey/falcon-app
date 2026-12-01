@@ -50,7 +50,7 @@ No subas archivos `.env`, URL con credenciales, contraseñas ni tokens. La base 
 
 1. Consulta **Deploys** y **Logs** en el panel; no compartas secretos. El estado del servicio en esta revisión no está confirmado.
 2. Copia la URL HTTPS pública desde Render y abre en el navegador sus rutas `/health`, `/health/db`, `/docs` y `/openapi.json`. Los dos health deben responder 200; `/health/db` fallará si la base no está preparada o no conecta.
-3. Expo utiliza `EXPO_PUBLIC_API_URL`; actualmente el validador sólo acepta `http://<IPv4>:<puerto>`, **no acepta la URL HTTPS de Render**. No existe una configuración funcional de Expo contra Render verificada: se requiere adaptar y probar el cliente y CORS antes de utilizarlo. Mantén Expo SDK 57.
+3. Expo admite HTTPS mediante `EXPO_PUBLIC_API_URL`; sigue el [instructivo Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). La conectividad real y CORS deben verificarse en el servicio. Mantén Expo SDK 57 y coordina la aplicación de 005 con Emiliano.
 
 ## 5. Problemas frecuentes
 
@@ -58,7 +58,7 @@ No subas archivos `.env`, URL con credenciales, contraseñas ni tokens. La base 
 - **`/health/db` falla:** comprueba base demo, `DATABASE_URL`, red y estado de inicialización sin mostrar credenciales.
 - **Inicializador rechaza destino:** verifica nombre, host externo exacto, certificado y que la base esté vacía. No desactives TLS para forzarlo.
 - **Navegador bloquea CORS:** configura exclusivamente el origen autorizado en `CORS_ORIGINS` y verifica de nuevo.
-- **Expo rechaza HTTPS:** es una limitación actual del cliente; no uses una URL insegura como solución de producción.
+- **Expo rechaza la URL:** usa HTTPS con dominio válido, sin credenciales ni rutas; revisa el instructivo Expo.
 - **Cifrado interno/proxy:** `DB_SSL_MODE=disable` no cifra; la seguridad del proxy y del límite de login requiere pruebas reales antes de exponer el servicio.
 
 Consulta [demo local](README_DEMO_FALCON.md), [manual técnico](docs/MANUAL_TECNICO_FALCON.md) y [estado de integración](README_INTEGRACION_FALCON.md).

@@ -68,7 +68,7 @@ test('si un caso aparece en ambas consultas se solicita actualizar en vez de dup
 
 test('PDF de En revisión genera dos URL filtradas sin token', async () => {
   const original = process.env.EXPO_PUBLIC_API_URL;
-  process.env.EXPO_PUBLIC_API_URL = 'http://192.0.2.1:3000';
+  process.env.EXPO_PUBLIC_API_URL = 'http://10.0.0.1:3000';
   try {
     const exported: string[] = [];
     await exportComplaintPdfsForView('synthetic-jwt', { status: 'IN_REVIEW', type: 'QUEJA' }, async (url, token) => {

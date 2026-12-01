@@ -1,6 +1,6 @@
 # Proyecto FALCÓN
 
-FALCÓN es una aplicación para comunicación interna: directorio, perfiles, Noticias, reportes identificados y un panel administrativo. Esta rama es la entrega propuesta en el PR #10; consulta su estado antes de esperar sus cambios en la rama oficial.
+FALCÓN es una aplicación para comunicación interna: directorio, perfiles, Noticias, reportes identificados y un panel administrativo. Consulta la rama oficial antes de preparar una demo.
 
 ## Funciones y arquitectura
 
@@ -18,7 +18,7 @@ Tres capas: **Expo/React Native SDK 57 → API Express/TypeScript → PostgreSQL
    ```powershell
    git clone https://github.com/AraHdzRey/falcon-app.git
    Set-Location falcon-app
-   git switch release/falcon-etapas-6-7
+   git switch integration/falcon-unified-api
    ```
 
    Si ya existe el directorio, entra en él y revisa `git status` antes de cambiar de rama.
@@ -33,6 +33,7 @@ Tres capas: **Expo/React Native SDK 57 → API Express/TypeScript → PostgreSQL
 
 ## Documentación
 
+- [Expo SDK 57, Render y Docker local](INSTRUCTIVO_EXPO_RENDER.md)
 - [Guía del equipo](README_EQUIPO_FALCON.md)
 - [Guía de demostración y Docker](README_DEMO_FALCON.md)
 - [Integración, pruebas y pendientes](README_INTEGRACION_FALCON.md)
@@ -41,4 +42,4 @@ Tres capas: **Expo/React Native SDK 57 → API Express/TypeScript → PostgreSQL
 - [Manual de usuario](docs/MANUAL_USUARIO_FALCON.md)
 - [Índice de toda la documentación](docs/README.md)
 
-Swagger y OpenAPI están disponibles en `/docs` y `/openapi.json` cuando la API está activa. Pruebas físicas Android/iOS y A/B/C, adaptación HTTPS del cliente y validación real de Render siguen pendientes.
+Swagger y OpenAPI están disponibles en `/docs` y `/openapi.json` cuando la API está activa. Pruebas físicas Android/iOS y A/B/C, conectividad HTTPS real y validación real de Render siguen pendientes.
