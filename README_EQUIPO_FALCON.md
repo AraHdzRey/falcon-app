@@ -1614,4 +1614,4 @@ No significa que todos programen lo mismo.
 Significa que todos construimos sobre la misma base.
 
 
-Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). Expo Web fue reportado funcionando con Render; las pruebas físicas Android/iOS y la persistencia siguen pendientes.
