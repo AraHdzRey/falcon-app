@@ -118,3 +118,9 @@ La creación reintenta hasta tres transacciones únicamente ante `23505` de `que
 
 
 Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+
+## Indicadores y calendario laboral
+
+`GET /admin/dashboard` exige JWT y rol administrador y devuelve agregados sin identidades: total, categorías históricas y nuevas, y los cuatro estados. El frontend suma `UNDER_REVIEW + RESOLVED`. La primera respuesta no tiene timestamp verificable y se devuelve como no disponible.
+
+Para el plazo provisional, el servidor cuenta 72 horas desde `creado_en` entre 09:00 y 18:00, lunes a viernes, con zona `America/Mexico_City`; excluye fechas `YYYY-MM-DD` en `FALCON_BUSINESS_HOLIDAYS`, separadas por comas. Un valor inválido produce error; vacío no excluye festivos. Ejemplo sintáctico para pruebas: `FALCON_BUSINESS_HOLIDAYS=2026-12-01`; no representa un festivo aprobado. El vencimiento exacto se considera dentro del plazo. `CLOSED` se excluye, mientras `RESOLVED` permanece activo hasta el cierre formal. No se guarda el resumen en SQLite ni se afirma cumplimiento de SLA. Las pruebas de calendario usan fechas inyectadas; las pruebas físicas quedan pendientes.

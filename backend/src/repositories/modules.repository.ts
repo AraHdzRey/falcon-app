@@ -1,4 +1,5 @@
 import { isFolioCollision, retryFolioCollision } from './folio-retry';
+import { businessHours, parseBusinessHolidays } from '../services/business-hours';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { FalconRole, SessionUser } from '../types/auth';
@@ -250,6 +251,8 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
   async getAdminDashboard() {
     const result = await pool.query<{
       newsPublished: number; newsRetired: number; directoryActive: number;
+      total: number; categories: { code: string; name: string; count: number }[];
+      activeCreatedAt: Date[]; asOf: Date;
       open: number; inProgress: number; resolved: number; closed: number;
       low: number; medium: number; high: number; critical: number; unclassified: number;
     }>(`
@@ -257,6 +260,12 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
         (SELECT COUNT(*)::int FROM noticias WHERE activo = TRUE) AS "newsPublished",
         (SELECT COUNT(*)::int FROM noticias WHERE activo = FALSE) AS "newsRetired",
         (SELECT COUNT(*)::int FROM colaboradores WHERE activo = TRUE) AS "directoryActive",
+        COUNT(*)::int AS total,
+        NOW() AS "asOf",
+        COALESCE(array_agg(q.creado_en) FILTER (WHERE e.codigo <> 'CLOSED'), ARRAY[]::timestamptz[]) AS "activeCreatedAt",
+        (SELECT COALESCE(json_agg(json_build_object('code', c.codigo, 'name', c.nombre, 'count', c.n) ORDER BY c.nombre, c.codigo), '[]'::json)
+         FROM (SELECT cat.codigo, cat.nombre, COUNT(*)::int AS n FROM quejas qc
+           JOIN categorias_queja cat ON cat.id = qc.categoria_id GROUP BY cat.id) c) AS categories,
         COUNT(*) FILTER (WHERE e.codigo = 'RECEIVED')::int AS open,
         COUNT(*) FILTER (WHERE e.codigo = 'UNDER_REVIEW')::int AS "inProgress",
         COUNT(*) FILTER (WHERE e.codigo = 'RESOLVED')::int AS resolved,
@@ -270,9 +279,17 @@ export const createModulesRepository = (pool: Pool): ModulesRepository => ({
     `);
     const row = result.rows[0];
     if (!row) throw new Error('No se pudieron obtener los indicadores');
+    const holidays = parseBusinessHolidays(process.env.FALCON_BUSINESS_HOLIDAYS);
+    const deadlines = row.activeCreatedAt.map((created) => businessHours(new Date(created), new Date(row.asOf), holidays));
+    const overdue = deadlines.filter((item) => item.overdue).length;
+    const nextDueAt = deadlines.filter((item) => !item.overdue).map((item) => item.dueAt).sort()[0] ?? null;
     return {
       news: { published: row.newsPublished, retired: row.newsRetired },
-      complaints: { open: row.open, inProgress: row.inProgress, resolved: row.resolved, closed: row.closed,
+      complaints: { total: row.total, categories: row.categories,
+        responseTime: { averageMinutes: null, sampleSize: 0, definition: 'Primera respuesta: no existe una fecha verificable.' },
+        businessDeadline: { provisional: true, active: deadlines.length, overdue, within: deadlines.length - overdue,
+          nextDueAt, asOf: new Date(row.asOf).toISOString() },
+        open: row.open, inProgress: row.inProgress, resolved: row.resolved, closed: row.closed,
         severity: { low: row.low, medium: row.medium, high: row.high, critical: row.critical, unclassified: row.unclassified } },
       directory: { active: row.directoryActive },
     };

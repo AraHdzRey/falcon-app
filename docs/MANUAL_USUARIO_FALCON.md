@@ -52,3 +52,5 @@ En FALCÓN te escucha, abre **Mis casos** para consultar tus reportes y su respu
 
 
 Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+
+En el panel administrativo, el total y las categorías resumen los reportes existentes. «En revisión» incluye casos atendidos pendientes de cierre formal. La primera respuesta muestra «Sin datos suficientes» cuando no se registró su fecha. El plazo de 72 horas es provisional: cuenta lunes a viernes de 09:00 a 18:00 en Ciudad de México, sin festivos hasta que se configure el calendario aprobado. No representa cumplimiento definitivo de un SLA.

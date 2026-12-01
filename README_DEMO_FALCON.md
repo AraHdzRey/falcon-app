@@ -1057,3 +1057,5 @@ Render construye el backend desde `backend/Dockerfile`; no ejecuta Compose.
 
 
 Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+
+El dashboard administrativo presenta total, categorías, estados y disponibilidad de primera respuesta. El plazo de 72 horas es provisional; no hay festivos corporativos configurados por defecto. Consulte [fórmulas y limitaciones](README_INTEGRACION_FALCON.md#fases-14-y-15-indicadores-de-reportes).

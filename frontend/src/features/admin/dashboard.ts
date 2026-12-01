@@ -2,7 +2,10 @@ import { apiFetch, normalizeApiUrl } from '../../api/client';
 
 export interface AdminDashboardSummary {
   news: { published: number; retired: number };
-  complaints: { open: number; inProgress: number; resolved: number; closed: number;
+  complaints: { total: number; categories: { code: string; name: string; count: number }[];
+    responseTime: { averageMinutes: null; sampleSize: number; definition: string };
+    businessDeadline: { provisional: true; active: number; overdue: number; within: number; nextDueAt: string | null; asOf: string };
+    open: number; inProgress: number; resolved: number; closed: number;
     severity: { low: number; medium: number; high: number; critical: number; unclassified: number } };
   directory: { active: number };
 }
@@ -16,13 +19,21 @@ export class DashboardError extends Error {
 export function parseDashboardSummary(body: unknown): AdminDashboardSummary {
   if (!body || typeof body !== 'object' || !('summary' in body)) throw new DashboardError('response');
   const summary = body.summary as AdminDashboardSummary | null;
-  if (!summary?.news || !summary.complaints?.severity || !summary.directory) throw new DashboardError('response');
+  if (!summary?.news || !summary.complaints?.severity || !summary.directory || !Array.isArray(summary.complaints.categories) ||
+      summary.complaints.responseTime?.averageMinutes !== null || summary.complaints.responseTime.sampleSize !== 0 ||
+      typeof summary.complaints.responseTime.definition !== 'string' || summary.complaints.businessDeadline?.provisional !== true) throw new DashboardError('response');
   const values = [summary.news.published, summary.news.retired, summary.directory.active,
-    summary.complaints.open, summary.complaints.inProgress, summary.complaints.resolved, summary.complaints.closed,
+    summary.complaints.total, summary.complaints.open, summary.complaints.inProgress, summary.complaints.resolved, summary.complaints.closed,
+    summary.complaints.businessDeadline.active, summary.complaints.businessDeadline.overdue, summary.complaints.businessDeadline.within,
     ...Object.values(summary.complaints.severity)];
   const severity = summary.complaints.severity;
   if (Object.keys(severity).length !== 5 || !['low', 'medium', 'high', 'critical', 'unclassified'].every((key) => key in severity) ||
-      !values.every((value) => Number.isSafeInteger(value) && value >= 0)) throw new DashboardError('response');
+      !values.every((value) => Number.isSafeInteger(value) && value >= 0) ||
+      !summary.complaints.categories.every((item) => typeof item.code === 'string' && typeof item.name === 'string' && Number.isSafeInteger(item.count) && item.count >= 0) ||
+      summary.complaints.categories.reduce((sum, item) => sum + item.count, 0) !== summary.complaints.total ||
+      summary.complaints.businessDeadline.overdue + summary.complaints.businessDeadline.within !== summary.complaints.businessDeadline.active ||
+      Number.isNaN(Date.parse(summary.complaints.businessDeadline.asOf)) ||
+      (summary.complaints.businessDeadline.nextDueAt !== null && Number.isNaN(Date.parse(summary.complaints.businessDeadline.nextDueAt)))) throw new DashboardError('response');
   return summary;
 }
 
