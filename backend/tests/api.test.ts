@@ -171,7 +171,7 @@ const otherUserComplaintView: ComplaintView = {
 class FakeModulesRepository implements ModulesRepository {
   async getAdminDashboard() {
     return { news: { published: 2, retired: 1 }, directory: { active: 4 },
-      complaints: { total: 6, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 6 }], responseTime: { averageMinutes: null, sampleSize: 0 as const, definition: 'Sin datos' }, open: 1, inProgress: 2, resolved: 3, closed: 0,
+      complaints: { total: 6, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 6 }], responseTime: { averageMinutes: null, sampleSize: 0 as const, definition: 'Sin datos' }, businessDeadline: { provisional: true as const, active: 6, overdue: 2, within: 4, nextDueAt: null, asOf: '2026-11-30T18:00:00.000Z' }, open: 1, inProgress: 2, resolved: 3, closed: 0,
         severity: { low: 1, medium: 2, high: 3, critical: 0, unclassified: 0 } } };
   }
   complaintActor: SessionUser | null | undefined;
@@ -506,11 +506,15 @@ test('dashboard solo permite administrador vigente y devuelve únicamente indica
   assert.equal((await request(app).get('/admin/dashboard').set('Authorization', `Bearer ${token}`)).status, 403);
   repository.sessionUser = { ...collaborator, role: 'editor_noticias' };
   assert.equal((await request(app).get('/admin/dashboard').set('Authorization', `Bearer ${token}`)).status, 403);
+  repository.sessionUser = { ...collaborator, role: 'auditor' };
+  assert.equal((await request(app).get('/admin/dashboard').set('Authorization', `Bearer ${token}`)).status, 403);
   repository.sessionUser = { ...collaborator, role: 'administrador' };
   const response = await request(app).get('/admin/dashboard').set('Authorization', `Bearer ${token}`);
   assert.equal(response.status, 200);
   assert.equal(response.headers['cache-control'], 'no-store');
   assert.equal(response.body.summary.complaints.inProgress, 2);
+  assert.equal(response.body.summary.complaints.total, 6);
+  assert.equal(response.body.summary.complaints.businessDeadline.provisional, true);
   assert.equal(response.body.summary.news.retired, 1);
   assert.equal(JSON.stringify(response.body).includes('folio'), false);
   repository.sessionUser = null;

@@ -241,3 +241,9 @@ La migración 005 agrega Comedor, Responsabilidad social, Servicios internos, Li
 ## Seguimiento de reportes
 
 Los folios conservan el formato existente. Ante una colisión de su restricción única, el servidor vuelve a intentar la transacción hasta tres veces; otros errores no se convierten en colisiones. Mis casos se consulta por páginas de hasta 50 y se actualiza al recuperar conexión. La respuesta de seguimiento es visible al remitente; no representa un historial de actuaciones.
+
+## Fases 14 y 15: indicadores de reportes
+
+El backend entrega al administrador el total de filas de `quejas`, los conteos por categoría original y los cuatro estados internos; la vista agrupa `UNDER_REVIEW` y `RESOLVED` en «En revisión». La fecha de primera respuesta no existe como dato verificable: se muestra «Sin datos suficientes», sin confundirla con actualización o resolución.
+
+El plazo provisional de 72 horas parte de `creado_en`, cuenta lunes a viernes de 09:00 a 18:00 en `America/Mexico_City` y excluye las fechas configuradas en `FALCON_BUSINESS_HOLIDAYS` como lista separada por comas (`YYYY-MM-DD`). Sin calendario aprobado, la lista queda vacía. Se cuentan casos sin cierre formal, incluido `RESOLVED`; al instante del vencimiento aún están dentro del plazo. No es una medición definitiva de cumplimiento de SLA. Los cálculos de fechas usan un reloj inyectable y las estadísticas no se guardan en SQLite. Pruebas físicas pendientes.

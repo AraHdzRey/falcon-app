@@ -56,6 +56,10 @@ export default function AdminDashboardScreen({ name, token, online, onNews, onCo
           <Text style={styles.cardTitle}>Clasificación por categoría</Text>
           {summary && (summary.complaints.categories.length ? summary.complaints.categories.map((category) => <Text key={category.code} style={styles.help}>{category.name}: {category.count}</Text>) : <Text style={styles.help}>Sin reportes</Text>)}
           <Text style={styles.cardTitle}>Tiempo de primera respuesta</Text><Text style={styles.help}>{summary ? 'Sin datos suficientes' : 'No disponible'}</Text>
+          <Text style={styles.cardTitle}>Plazo de 72 horas hábiles — provisional</Text>
+          <Text style={styles.help}>Casos sin cierre formal. Lunes a viernes, 09:00–18:00, Ciudad de México. No es cumplimiento definitivo de SLA.</Text>
+          <Text style={styles.help}>Dentro del plazo: {count(summary?.complaints.businessDeadline.within)} · Vencidos: {count(summary?.complaints.businessDeadline.overdue)}</Text>
+          <Text style={styles.help}>Próximo vencimiento: {summary?.complaints.businessDeadline.nextDueAt ? new Date(summary.complaints.businessDeadline.nextDueAt).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' }) : 'No disponible'}</Text>
           <Text style={styles.help}>Gravedad — Baja: {count(summary?.complaints.severity.low)} · Media: {count(summary?.complaints.severity.medium)} · Alta: {count(summary?.complaints.severity.high)} · Crítica: {count(summary?.complaints.severity.critical)} · Sin clasificar: {count(summary?.complaints.severity.unclassified)}</Text>
         </View>
       </View>

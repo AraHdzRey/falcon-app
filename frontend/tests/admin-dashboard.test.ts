@@ -3,7 +3,7 @@ import test from 'node:test';
 import { canShowAdminDashboard, DashboardError, fetchAdminDashboard, parseDashboardSummary } from '../src/features/admin/dashboard';
 
 const summary = { news: { published: 2, retired: 1 }, directory: { active: 12 },
-  complaints: { total: 6, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 6 }], responseTime: { averageMinutes: null, sampleSize: 0, definition: 'Sin datos' }, open: 1, inProgress: 2, resolved: 3, closed: 0,
+  complaints: { total: 6, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 6 }], responseTime: { averageMinutes: null, sampleSize: 0, definition: 'Sin datos' }, businessDeadline: { provisional: true, active: 6, overdue: 2, within: 4, nextDueAt: null, asOf: '2026-11-30T18:00:00Z' }, open: 1, inProgress: 2, resolved: 3, closed: 0,
     severity: { low: 1, medium: 2, high: 2, critical: 0, unclassified: 1 } } };
 
 test('solo administrador accede a la navegación del dashboard', () => {
@@ -15,6 +15,8 @@ test('valida indicadores reales, incluyendo cero y clasificación desconocida', 
   assert.deepEqual(parseDashboardSummary({ summary }), summary);
   assert.throws(() => parseDashboardSummary({ summary: { ...summary, news: { published: -1 } } }), DashboardError);
   assert.throws(() => parseDashboardSummary({ summary: { ...summary, complaints: { ...summary.complaints, severity: {} } } }), DashboardError);
+  assert.throws(() => parseDashboardSummary({ summary: { ...summary, complaints: { ...summary.complaints, categories: [{ code: 'COMEDOR', name: 'Comedor', count: 5 }] } } }), DashboardError);
+  assert.throws(() => parseDashboardSummary({ summary: { ...summary, complaints: { ...summary.complaints, businessDeadline: { ...summary.complaints.businessDeadline, overdue: 7 } } } }), DashboardError);
 });
 
 test('dashboard usa Bearer y distingue sesión revocada, permisos y fallo de red', async () => {
