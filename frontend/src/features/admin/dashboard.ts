@@ -1,4 +1,4 @@
-import { normalizeApiUrl } from '../../api/client';
+import { apiFetch, normalizeApiUrl } from '../../api/client';
 
 export interface AdminDashboardSummary {
   news: { published: number; retired: number };
@@ -27,21 +27,17 @@ export function parseDashboardSummary(body: unknown): AdminDashboardSummary {
 }
 
 export async function fetchAdminDashboard(token: string): Promise<AdminDashboardSummary> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
+  let response: Response;
   try {
-    let response: Response;
-    try {
-      response = await fetch(`${normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL)}/admin/dashboard`, {
-        headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
-      });
-    } catch { throw new DashboardError('network'); }
-    if (response.status === 401) throw new DashboardError('session');
-    if (response.status === 403) throw new DashboardError('permission');
-    if (!response.ok) throw new DashboardError('response');
-    try { return parseDashboardSummary(await response.json()); }
-    catch { throw new DashboardError('response'); }
-  } finally { clearTimeout(timer); }
+    response = await apiFetch(`${normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL)}/admin/dashboard`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch { throw new DashboardError('network'); }
+  if (response.status === 401) throw new DashboardError('session');
+  if (response.status === 403) throw new DashboardError('permission');
+  if (!response.ok) throw new DashboardError('response');
+  try { return parseDashboardSummary(await response.json()); }
+  catch { throw new DashboardError('response'); }
 }
 
 export const canShowAdminDashboard = (role: string): boolean => role === 'administrador';

@@ -2,7 +2,7 @@
 
 > [Índice principal](README.md) · [Demo y Docker](README_DEMO_FALCON.md) · [Render](README_RENDER_FALCON.md) · [Manual de usuario](docs/MANUAL_USUARIO_FALCON.md)
 
-La entrega propuesta está en `release/falcon-etapas-6-7` (PR #10); verifica su estado antes de usar la rama canónica. Web funciona sólo en línea; Android/iOS conservan SQLite/outbox para operaciones admitidas. La base demo de Render es independiente de `falcon_db` local.
+La rama oficial es `integration/falcon-unified-api`; verifica el estado y la rama de despliegue antes de publicar. Web funciona sólo en línea; Android/iOS conservan SQLite/outbox para operaciones admitidas. La base demo de Render es independiente de `falcon_db` local.
 
 Este documento explica de forma directa cómo trabajar en Proyecto FALCÓN.
 
@@ -858,7 +858,7 @@ EXPO_PUBLIC_API_URL=http://IP_DE_LA_PC:3000
 Ejemplo conceptual:
 
 ```text
-EXPO_PUBLIC_API_URL=http://192.168.X.X:3000
+EXPO_PUBLIC_API_URL=http://192.168.1.10:3000
 ```
 
 La IP depende de la red actual.
@@ -1612,3 +1612,6 @@ UNA rama oficial de integración
 No significa que todos programen lo mismo.
 
 Significa que todos construimos sobre la misma base.
+
+
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.

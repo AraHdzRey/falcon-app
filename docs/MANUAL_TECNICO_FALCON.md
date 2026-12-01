@@ -26,7 +26,7 @@ En Windows instale Git, Node 24/npm 11, PostgreSQL 18 o Docker Desktop y Expo Go
 
 ## API, esquema y permisos
 
-La API está en `backend/src`, con Swagger `/docs`, OpenAPI `/openapi.json`, salud `/health` y `/health/db`. Se ejecuta con `npm run dev` o `npm run build` seguido de `npm start`. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` de al menos 64 caracteres, `HOST`, `PORT` y `CORS_ORIGINS`; `DATABASE_URL` es alternativa. El cliente usa `EXPO_PUBLIC_API_URL`, sin credenciales de BD; actualmente sólo acepta `http://<IPv4>:<puerto>`, por lo que una futura URL HTTPS Render requiere adaptación y pruebas.
+La API está en `backend/src`, con Swagger `/docs`, OpenAPI `/openapi.json`, salud `/health` y `/health/db`. Se ejecuta con `npm run dev` o `npm run build` seguido de `npm start`. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` de al menos 64 caracteres, `HOST`, `PORT` y `CORS_ORIGINS`; `DATABASE_URL` es alternativa. El cliente usa `EXPO_PUBLIC_API_URL`, sin credenciales de BD; admite HTTPS con dominio o HTTP con IPv4 privada y puerto. El timeout predeterminado es 75 s para HTTPS y 5 s local, configurable con `EXPO_PUBLIC_API_TIMEOUT_MS` (1000–180000 ms). La conexión real con Render requiere validación.
 
 `001_auth.sql` crea identidad y roles; `002_offline_sync.sql`, Noticias y sincronización; `003_complaints_audit.sql`, quejas y auditoría; `004_falcon_te_escucha.sql` amplía el buzón sin borrar ni reasignar históricos; `005_complaint_categories.sql` agrega las categorías nuevas. No edite migraciones aplicadas. Ejecute `npm run db:migrate` únicamente en la base autorizada. El seed normal puede sobrescribir datos: úselo sólo en un entorno desechable con autorización.
 
@@ -115,3 +115,6 @@ El inicializador Render enumera explícitamente 001–005 en orden y verifica el
 ## Folios y seguimiento
 
 La creación reintenta hasta tres transacciones únicamente ante `23505` de `quejas_folio_key`. El folio no se modifica al actualizar un caso. El cliente solicita páginas de 50 y refresca sus casos al recuperar conexión, sin agregar contenido confidencial a SQLite. La paginación por desplazamiento no constituye una instantánea frente a inserciones concurrentes.
+
+
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.

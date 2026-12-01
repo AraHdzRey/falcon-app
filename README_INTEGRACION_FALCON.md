@@ -203,9 +203,7 @@ actuales. Revisar actualizaciones compatibles del SDK 57/fingerprint y
 TypeScript-ESLint antes de producción; no procesar repositorios o patrones no
 confiables en herramientas de construcción mientras persista el aviso.
 
-El cliente móvil actual valida `EXPO_PUBLIC_API_URL` como `http://<IPv4>:<puerto>`;
-una futura URL HTTPS de Render requiere adaptar y probar ese contrato antes de
-declarar conectividad móvil con Render.
+El cliente acepta HTTPS con dominio válido y HTTP local con IPv4 privada y puerto. Las pruebas automatizadas verifican validación de URL, timeout y Bearer; la conectividad real con Render y dispositivos físicos sigue pendiente.
 
 Consulta npm de esta revisión, sin instalar cambios: `expo@57.0.34` declara
 `@expo/fingerprint ^0.20.17`, cuya versión 0.20.17 aún declara `minimatch

@@ -903,9 +903,7 @@ Swagger: `http://127.0.0.1:3000/docs`. Para conectar un teléfono físico, eval�
 la red y el firewall, y sólo si está autorizado establezca en la sesión
 `$env:FALCON_API_BIND='0.0.0.0'`, recree la API con `docker compose up -d` y
 configure en Expo `EXPO_PUBLIC_API_URL=http://<IP_LOCAL_ACTUAL>:3000` en su
-configuración local no versionada. La IP debe ser la actual del equipo. Para una futura URL Render HTTPS será necesario adaptar y probar primero
-`normalizeApiUrl`: actualmente acepta únicamente `http://<IPv4>:<puerto>`.
-No existe una URL de despliegue verificada. Reinicie Metro tras cambiar la URL.
+configuración local no versionada. La IP debe ser la actual del equipo. El cliente acepta HTTPS; la conexión real con Render sigue pendiente de verificación. Reinicie Metro tras cambiar la URL.
 
 ```powershell
 docker compose stop
@@ -1056,3 +1054,6 @@ docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
 
 Estos comandos `stop` conservan volúmenes; no use `docker compose down -v`.
 Render construye el backend desde `backend/Dockerfile`; no ejecuta Compose.
+
+
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
