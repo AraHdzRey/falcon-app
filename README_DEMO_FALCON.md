@@ -848,7 +848,7 @@ sin secretos ni información real.
 ## Etapa 7: Docker local y Render (preparación)
 
 **Estado:** configuración preparada; consulte el informe de la etapa para saber si
-se pudo ejecutar Docker. El estado actual de Render no se ha verificado en esta revisión. No cree recursos ni active
+se pudo ejecutar Docker. Emiliano mostró el servicio Render activo en `integration/falcon-unified-api` y la migración 005 aplicada a la base demo; los controles de proxy y TLS no han sido auditados de forma independiente. No cree recursos ni active
 planes sin revisar costos, permisos y datos sintéticos con el equipo.
 
 ### Docker en Windows
@@ -904,7 +904,7 @@ Swagger: `http://127.0.0.1:3000/docs`. Para conectar un teléfono físico, eval�
 la red y el firewall, y sólo si está autorizado establezca en la sesión
 `$env:FALCON_API_BIND='0.0.0.0'`, recree la API con `docker compose up -d` y
 configure en Expo `EXPO_PUBLIC_API_URL=http://<IP_LOCAL_ACTUAL>:3000` en su
-configuración local no versionada. La IP debe ser la actual del equipo. El cliente acepta HTTPS; la conexión real con Render sigue pendiente de verificación. Reinicie Metro tras cambiar la URL.
+configuración local no versionada. La IP debe ser la actual del equipo. El cliente acepta HTTPS; Expo Web fue reportado funcionando con Render; Android/iOS y persistencia siguen pendientes. Reinicie Metro tras cambiar la URL.
 
 ```powershell
 docker compose stop
@@ -1074,6 +1074,6 @@ Estos comandos `stop` conservan volúmenes; no use `docker compose down -v`.
 Render construye el backend desde `backend/Dockerfile`; no ejecuta Compose.
 
 
-Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). Expo Web fue reportado funcionando con Render; las pruebas físicas Android/iOS y la persistencia siguen pendientes.
 
 El dashboard administrativo presenta total, categorías, estados y disponibilidad de primera respuesta. El plazo de 72 horas es provisional; no hay festivos corporativos configurados por defecto. Consulte [fórmulas y limitaciones](README_INTEGRACION_FALCON.md#fases-14-y-15-indicadores-de-reportes).
