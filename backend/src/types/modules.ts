@@ -60,6 +60,29 @@ export interface ComplaintCategoryView {
   name: string;
 }
 
+export interface AdminComplaintCategoryView {
+  id: number;
+  code: string;
+  name: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateComplaintCategoryInput {
+  code: string;
+  name: string;
+}
+
+export interface UpdateComplaintCategoryInput {
+  name?: string;
+  active?: boolean;
+}
+
+export type CategoryMutationResult =
+  | { status: 'ok'; value: AdminComplaintCategoryView }
+  | { status: 'conflict' | 'not_found' | 'last_active' };
+
 export type ComplaintType = 'QUEJA' | 'SUGERENCIA' | 'INCIDENCIA';
 
 export type ComplaintSeverity = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
@@ -229,6 +252,16 @@ export interface ModulesRepository {
     actor: SessionUser,
   ): Promise<NewsView | null>;
   listComplaintCategories(): Promise<ComplaintCategoryView[]>;
+  listAllComplaintCategories(): Promise<AdminComplaintCategoryView[]>;
+  createComplaintCategory(
+    input: CreateComplaintCategoryInput,
+    actor: SessionUser,
+  ): Promise<CategoryMutationResult>;
+  updateComplaintCategory(
+    id: number,
+    input: UpdateComplaintCategoryInput,
+    actor: SessionUser,
+  ): Promise<CategoryMutationResult>;
   createComplaint(
     input: CreateComplaintInput,
     actor: SessionUser,

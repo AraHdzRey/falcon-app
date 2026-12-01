@@ -336,6 +336,44 @@ class FakeModulesRepository implements ModulesRepository {
       { code: 'OTRO', name: 'Otro' },
     ];
   }
+  async listAllComplaintCategories() {
+    return [
+      {
+        id: 1,
+        code: 'COMEDOR',
+        name: 'Comedor',
+        active: true,
+        createdAt: '2026-11-30T12:00:00.000Z',
+        updatedAt: '2026-11-30T12:00:00.000Z',
+      },
+    ];
+  }
+  async createComplaintCategory(input: { code: string; name: string }) {
+    return {
+      status: 'ok' as const,
+      value: {
+        id: 2,
+        code: input.code,
+        name: input.name,
+        active: true,
+        createdAt: '2026-12-01T12:00:00.000Z',
+        updatedAt: '2026-12-01T12:00:00.000Z',
+      },
+    };
+  }
+  async updateComplaintCategory(id: number, input: { name?: string; active?: boolean }) {
+    return {
+      status: 'ok' as const,
+      value: {
+        id,
+        code: 'COMEDOR',
+        name: input.name ?? 'Comedor',
+        active: input.active ?? true,
+        createdAt: '2026-11-30T12:00:00.000Z',
+        updatedAt: '2026-12-01T12:00:00.000Z',
+      },
+    };
+  }
   async createComplaint(input: CreateComplaintInput, actor: SessionUser) {
     this.complaintActor = actor;
     this.lastCreatedComplaintInput = input;

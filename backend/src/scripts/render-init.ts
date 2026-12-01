@@ -7,6 +7,7 @@ import { insertSyntheticDemo } from '../database/demo-fixtures';
 export const RENDER_DEMO_MIGRATIONS = [
   '001_auth.sql', '002_offline_sync.sql', '003_complaints_audit.sql',
   '004_falcon_te_escucha.sql', '005_complaint_categories.sql',
+  '006_technical_admin_catalogs.sql',
 ] as const;
 
 export async function applyRenderDemoMigrations(

@@ -6,8 +6,8 @@ import path from 'node:path';
 import { loadConfig } from '../src/config/env';
 import { applyRenderDemoMigrations, parseRenderDemoTarget, RENDER_DEMO_MIGRATIONS } from '../src/scripts/render-init';
 
-test('inicializador ejecuta y registra 001–005 en orden, sin conexión en la prueba', async () => {
-  const expected = ['001_auth.sql', '002_offline_sync.sql', '003_complaints_audit.sql', '004_falcon_te_escucha.sql', '005_complaint_categories.sql'];
+test('inicializador ejecuta y registra 001–006 en orden, sin conexión en la prueba', async () => {
+  const expected = ['001_auth.sql', '002_offline_sync.sql', '003_complaints_audit.sql', '004_falcon_te_escucha.sql', '005_complaint_categories.sql', '006_technical_admin_catalogs.sql'];
   assert.deepEqual([...RENDER_DEMO_MIGRATIONS], expected);
   const localMigrations = (await readdir(path.resolve(__dirname, '../migrations'))).filter((file) => /^\d+_.+\.sql$/.test(file)).sort();
   assert.deepEqual(localMigrations, expected);

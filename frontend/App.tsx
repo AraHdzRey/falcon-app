@@ -34,8 +34,14 @@ import DetalleNoticiaScreen from './src/screens/detalle-noticia.screen';
 import FalconTeEscuchaScreen from './src/screens/falcon-te-escucha.screen';
 import AdminDashboardScreen from './src/screens/admin-dashboard.screen';
 import AdministracionScreen from './src/screens/administracion.screen';
+import PanelTecnicoTiScreen from './src/screens/panel-tecnico-ti.screen';
 import SoporteTiScreen from './src/screens/soporte-ti.screen';
-import { canManageCollaborators, canViewAudit } from './src/features/administration/access';
+import {
+  canAccessTechnicalPanel,
+  canManageCollaborators,
+  canViewAudit,
+} from './src/features/administration/access';
+import { formatRoleLabel } from './src/features/administration/model';
 import { canShowAdminDashboard } from './src/features/admin/dashboard';
 import type { NewsItem , LocalDashboard } from './src/sync/types';
 import {
@@ -78,7 +84,7 @@ export default function App() {
   const syncInProgress = useRef(new Set<number>());
   const sessionRef = useRef<StoredSession | null>(null);
   const logoutInProgress = useRef(false);
-  const [panel, setPanel] = useState<'inicio' | 'directorio' | 'perfil' | 'noticias' | 'noticia' | 'escucha' | 'mi-perfil' | 'mas' | 'administracion' | 'auditoria'>('inicio');
+  const [panel, setPanel] = useState<'inicio' | 'directorio' | 'perfil' | 'noticias' | 'noticia' | 'escucha' | 'mi-perfil' | 'mas' | 'administracion' | 'auditoria' | 'panel-ti'>('inicio');
   const [directoryPeople, setDirectoryPeople] = useState<Colaborador[]>([]);
   const [directoryOrigin, setDirectoryOrigin] = useState<'api' | 'cache'>('cache');
   const [selectedPerson, setSelectedPerson] = useState<Colaborador | null>(null);
@@ -457,6 +463,8 @@ export default function App() {
               />
             ) : panel === 'administracion' && canManageCollaborators(session.user.role) ? (
               <AdministracionScreen key={session.user.id} token={session.token} isOnline={hasConnection} currentEmployeeNumber={session.user.employeeNumber} />
+            ) : panel === 'panel-ti' && canAccessTechnicalPanel(session.user.role) ? (
+              <PanelTecnicoTiScreen key={session.user.id} token={session.token} isOnline={hasConnection} />
             ) : panel === 'auditoria' && canViewAudit(session.user.role) ? (
               <SoporteTiScreen key={session.user.id} token={session.token} isOnline={hasConnection} />
             ) : panel === 'mi-perfil' ? (
@@ -481,12 +489,18 @@ export default function App() {
         ) : session && panel === 'inicio' ? (
           <InicioScreen
             name={session.user.name}
+            roleLabel={formatRoleLabel(session.user.role)}
             newsCount={dashboard.news.length}
             latestNewsTitle={dashboard.news[0]?.title}
             onDirectory={() => void openDirectory(session)}
             onNews={() => setPanel('noticias')}
             onProfile={() => setPanel('mi-perfil')}
             onComplaints={() => setPanel('escucha')}
+            onTechnicalPanel={
+              canAccessTechnicalPanel(session.user.role)
+                ? () => setPanel('panel-ti')
+                : undefined
+            }
           />
         ) : session ? (
           <>
@@ -499,13 +513,17 @@ export default function App() {
                   <Text style={styles.homeActionText}>Administrar colaboradores ›</Text>
                 </TouchableOpacity>
               )}
-              {canViewAudit(session.user.role) && (
+              {canAccessTechnicalPanel(session.user.role) ? (
+                <TouchableOpacity style={styles.homeAction} onPress={() => setPanel('panel-ti')} accessibilityRole="button">
+                  <Text style={styles.homeActionText}>Panel Técnico TI ›</Text>
+                </TouchableOpacity>
+              ) : canViewAudit(session.user.role) && (
                 <TouchableOpacity style={styles.homeAction} onPress={() => setPanel('auditoria')} accessibilityRole="button">
-                  <Text style={styles.homeActionText}>Auditoría ›</Text>
+                  <Text style={styles.homeActionText}>Bitácora técnica ›</Text>
                 </TouchableOpacity>
               )}
               <Text style={styles.detail}>ID: {session.user.employeeNumber}</Text>
-              <Text style={styles.detail}>Rol: {session.user.role}</Text>
+              <Text style={styles.detail}>Rol: {formatRoleLabel(session.user.role)}</Text>
               {connectivity === 'offline' && (
                 <Text style={styles.warning}>
                   {Platform.OS === 'web' ? 'Sin conexión: los datos en línea no están disponibles. ' : 'Trabajando con la última copia sincronizada. '}Un login nuevo

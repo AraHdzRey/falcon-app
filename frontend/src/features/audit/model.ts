@@ -8,12 +8,15 @@ const eventLabels: Readonly<Record<string, string>> = {
   NEWS_PUBLISHED: 'Noticia publicada',
   NEWS_UPDATED: 'Noticia actualizada',
   NEWS_DEACTIVATED: 'Noticia retirada',
+  COMPLAINT_CATEGORY_CREATED: 'Categoría de reporte creada',
+  COMPLAINT_CATEGORY_UPDATED: 'Categoría de reporte actualizada',
 };
 
 const entityLabels: Readonly<Record<string, string>> = {
   session: 'Sesiones',
   collaborator: 'Colaboradores',
   news: 'Noticias',
+  categoria_queja: 'Catálogo de Falcón te escucha',
 };
 
 export const formatAuditEvent = (event: string): string =>

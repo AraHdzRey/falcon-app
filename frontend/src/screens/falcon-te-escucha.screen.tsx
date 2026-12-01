@@ -31,7 +31,6 @@ import {
   COMPLAINT_STATUS_GROUPS,
   COMPLAINT_SUBJECT_MAX_LENGTH,
   COMPLAINT_TYPE_OPTIONS,
-  DEFAULT_COMPLAINT_CATEGORIES,
   selectableComplaintCategories,
   getComplaintSeverityLabel,
   getComplaintStatusLabel,
@@ -230,7 +229,7 @@ export default function FalconTeEscuchaScreen({
       const items = selectableComplaintCategories(await fetchComplaintCategories(token));
       setCategories(items);
       setSelectedCategoryCode((current) => current && items.some((cat) => cat.code === current) ? current : null);
-      if (items.length < DEFAULT_COMPLAINT_CATEGORIES.length) setCategoriesError('Catálogo incompleto; solicita la actualización del servidor.');
+      if (items.length === 0) setCategoriesError('No hay categorías activas disponibles; solicita apoyo al Administrador Técnico (TI).');
     } catch (error) {
       setCategoriesError(
         error instanceof Error
@@ -292,7 +291,7 @@ export default function FalconTeEscuchaScreen({
   );
 
   useEffect(() => {
-    if (!isOnline) return undefined;
+    if (!isOnline || activeTab !== 'nuevo') return undefined;
     let active = true;
     const bootstrap = async () => {
       try {
@@ -300,7 +299,7 @@ export default function FalconTeEscuchaScreen({
         if (!active) return;
         setCategories(items);
         setSelectedCategoryCode((current) => current && items.some((cat) => cat.code === current) ? current : null);
-        setCategoriesError(items.length < DEFAULT_COMPLAINT_CATEGORIES.length ? 'Catálogo incompleto; solicita la actualización del servidor.' : null);
+        setCategoriesError(items.length === 0 ? 'No hay categorías activas disponibles; solicita apoyo al Administrador Técnico (TI).' : null);
       } catch (error) {
         if (!active) return;
         setCategoriesError(
@@ -321,7 +320,7 @@ export default function FalconTeEscuchaScreen({
     return () => {
       active = false;
     };
-  }, [isOnline, token]);
+  }, [activeTab, isOnline, token]);
 
   useEffect(() => {
     if (!isAdmin || !isOnline) return undefined;

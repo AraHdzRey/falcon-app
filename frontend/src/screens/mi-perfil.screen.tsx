@@ -1,19 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { formatRoleLabel } from '../features/administration/model';
 
 interface MiPerfilProps {
   name: string;
   employeeNumber: string;
   role: string;
 }
-
-const displayRole = (role: string): string =>
-  role === 'administrador'
-    ? 'Administrador'
-    : role === 'ti'
-      ? 'TI'
-      : role === 'colaborador'
-        ? 'Colaborador'
-        : role.replace(/_/g, ' ');
 
 export default function MiPerfilScreen({
   name,
@@ -37,7 +29,7 @@ export default function MiPerfilScreen({
         </View>
         <View style={styles.identityText}>
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.role}>{displayRole(role)}</Text>
+          <Text style={styles.role}>{formatRoleLabel(role)}</Text>
         </View>
       </View>
 
@@ -50,7 +42,7 @@ export default function MiPerfilScreen({
         <View style={styles.divider} />
         <View style={styles.row}>
           <Text style={styles.label}>Perfil de acceso</Text>
-          <Text style={styles.value}>{displayRole(role)}</Text>
+          <Text style={styles.value}>{formatRoleLabel(role)}</Text>
         </View>
         <View style={styles.divider} />
         <View style={styles.row}>
@@ -133,7 +125,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666666',
     marginTop: 5,
-    textTransform: 'capitalize',
   },
   section: {
     fontSize: 19,

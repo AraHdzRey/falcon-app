@@ -160,6 +160,21 @@ export const openApiDocument = {
           },
         },
       },
+      ComplaintCategoryCreate: {
+        type: 'object',
+        required: ['code', 'name'],
+        properties: {
+          code: { type: 'string', pattern: '^[A-Z][A-Z0-9_]{1,39}$', example: 'SEGURIDAD_HIGIENE' },
+          name: { type: 'string', minLength: 1, maxLength: 120, example: 'Seguridad e higiene' },
+        },
+      },
+      ComplaintCategoryUpdate: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', minLength: 1, maxLength: 120, example: 'Seguridad e higiene laboral' },
+          active: { type: 'boolean', example: true },
+        },
+      },
     },
   },
   paths: {
@@ -435,7 +450,60 @@ export const openApiDocument = {
         },
       },
     },
-    '/admin/audit': { get: { tags: ['Audit'], summary: 'Bitácora completa para administrador; acceso técnico restringido para auditor', security: bearer, parameters: pageParameters, responses: { '200': { description: 'Eventos sin secretos' }, '403': errorResponse } } },
+    '/admin/complaint-categories': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lista todas las categorías de quejas (activas e inactivas) para TI o administrador',
+        security: bearer,
+        responses: {
+          '200': { description: 'Catálogo completo de categorías' },
+          '401': errorResponse,
+          '403': errorResponse,
+        },
+      },
+      post: {
+        tags: ['Administration'],
+        summary: 'Crea una nueva categoría activa en caliente (exclusivo Administrador Técnico TI)',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/ComplaintCategoryCreate' } },
+          },
+        },
+        responses: {
+          '201': { description: 'Categoría creada y auditada' },
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '409': errorResponse,
+        },
+      },
+    },
+    '/admin/complaint-categories/{id}': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Actualiza nombre o activa/desactiva una categoría (exclusivo Administrador Técnico TI)',
+        security: bearer,
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer' } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/ComplaintCategoryUpdate' } },
+          },
+        },
+        responses: {
+          '200': { description: 'Categoría actualizada y auditada' },
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '404': errorResponse,
+        },
+      },
+    },
+    '/admin/audit': { get: { tags: ['Audit'], summary: 'Bitácora completa para administrador; eventos técnicos y de catálogos para Administrador Técnico (TI)', security: bearer, parameters: pageParameters, responses: { '200': { description: 'Eventos sin secretos' }, '403': errorResponse } } },
     '/sync/changes': { get: { tags: ['Synchronization'], summary: 'Obtiene cambios desde versión central', security: bearer, parameters: [{ in: 'query', name: 'sinceVersion', schema: { type: 'integer', minimum: 0, default: 0 } }], responses: { '200': { description: 'Perfil propio, directorio público sin números de empleado ni roles ajenos, noticias activas y removedNewsIds retiradas desde sinceVersion' }, '401': errorResponse } } },
     '/sync/operations': { post: { tags: ['Synchronization'], summary: 'Aplica outbox idempotente de noticias', security: bearer, responses: { '200': { description: 'Resultados applied, duplicate o conflict' }, '403': errorResponse } } },
   },
