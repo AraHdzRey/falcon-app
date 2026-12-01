@@ -131,15 +131,15 @@ cd $HOME\Desktop
 git clone https://github.com/AraHdzRey/falcon-app.git
 cd falcon-app
 git fetch origin
-git switch release/falcon-etapas-6-7
-git pull --ff-only origin release/falcon-etapas-6-7
+git switch integration/falcon-unified-api
+git pull --ff-only origin integration/falcon-unified-api
 git branch --show-current
 ```
 
 **DEBES VER AL FINAL:**
 
 ```text
-release/falcon-etapas-6-7
+integration/falcon-unified-api
 ```
 
 **SI `falcon-app` YA EXISTE:** no vuelvas a clonar encima. Entra en esa carpeta,
@@ -848,7 +848,7 @@ sin secretos ni información real.
 ## Etapa 7: Docker local y Render (preparación)
 
 **Estado:** configuración preparada; consulte el informe de la etapa para saber si
-se pudo ejecutar Docker. El estado actual de Render no se ha verificado en esta revisión. No cree recursos ni active
+se pudo ejecutar Docker. Emiliano mostró el servicio Render activo en `integration/falcon-unified-api` y la migración 005 aplicada a la base demo; los controles de proxy y TLS no han sido auditados de forma independiente. No cree recursos ni active
 planes sin revisar costos, permisos y datos sintéticos con el equipo.
 
 ### Docker en Windows
@@ -865,6 +865,7 @@ La base `falcon_docker_demo` vive en un contenedor independiente y en el volumen
 `falcon_demo_data`. La API se conecta al servicio `db`, no al PostgreSQL de Windows.
 El puerto 5432 no se publica. La API publica 3000 sólo en `127.0.0.1` por defecto.
 No se ejecutan migraciones ni seed automáticamente al iniciar contenedores.
+El esquema vigente comprende migraciones 001–005. El seed Docker para una base nueva inserta una cuenta, una noticia y un reporte sintéticos; el dataset ampliado de Fase 10 es otro procedimiento y no se ejecuta automáticamente.
 
 En PowerShell, establezca los secretos **en la sesión actual**, sin ponerlos en
 archivos versionados. Debe conservar la contraseña de la base por un medio seguro:
@@ -903,7 +904,7 @@ Swagger: `http://127.0.0.1:3000/docs`. Para conectar un teléfono físico, eval�
 la red y el firewall, y sólo si está autorizado establezca en la sesión
 `$env:FALCON_API_BIND='0.0.0.0'`, recree la API con `docker compose up -d` y
 configure en Expo `EXPO_PUBLIC_API_URL=http://<IP_LOCAL_ACTUAL>:3000` en su
-configuración local no versionada. La IP debe ser la actual del equipo. El cliente acepta HTTPS; la conexión real con Render sigue pendiente de verificación. Reinicie Metro tras cambiar la URL.
+configuración local no versionada. La IP debe ser la actual del equipo. El cliente acepta HTTPS; Expo Web fue reportado funcionando con Render; Android/iOS y persistencia siguen pendientes. Reinicie Metro tras cambiar la URL.
 
 ```powershell
 docker compose stop
@@ -981,17 +982,34 @@ conexión. Si PostgreSQL escucha sólo en `127.0.0.1`, la conectividad desde un
 contenedor puede fallar. No cambie `listen_addresses`, `pg_hba.conf` ni el
 firewall sin una revisión y autorización separadas; prefiera el modo aislado.
 
-En una sesión PowerShell con la función `Read-FalconSecret` anterior:
+Desde la raíz del repositorio, en una sesión PowerShell nueva, ejecute el bloque completo. La entrada de secretos es oculta:
 
 ```powershell
+function Read-FalconSecret([string]$prompt) {
+  $secure = Read-Host $prompt -AsSecureString
+  $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+  try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+}
 $env:FALCON_DOCKER_DB_PASSWORD = 'no-utilizada-en-este-modo'
 $env:FALCON_DOCKER_JWT_SECRET = Read-FalconSecret 'JWT_SECRET de al menos 64 caracteres'
 $env:FALCON_LOCAL_DB_PASSWORD = Read-FalconSecret 'Contraseña del PostgreSQL local'
 $env:FALCON_LOCAL_DB_USER = 'postgres'
 docker compose -f compose.yaml -f compose.local-postgres.yaml config --quiet
 docker compose -f compose.yaml -f compose.local-postgres.yaml up -d --no-deps api
+docker compose -f compose.yaml -f compose.local-postgres.yaml ps
+curl.exe -i http://127.0.0.1:3000/health
 curl.exe -i http://127.0.0.1:3000/health/db
+docker compose -f compose.yaml -f compose.local-postgres.yaml logs --tail 100 api
 ```
+
+Se espera que ambos health respondan 200. Al terminar la demostración, desde la raíz y con las mismas variables en la sesión, detenga sólo la API y conserve los volúmenes:
+
+```powershell
+docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
+```
+
+Si falla la conexión, compruebe credenciales y conectividad del host sin cambiar automáticamente PostgreSQL.
 
 No ejecute migraciones ni seeds sobre la base existente desde este modo sin una
 instrucción expresa separada. Para PostgreSQL remoto compartido en Render se
@@ -1056,6 +1074,6 @@ Estos comandos `stop` conservan volúmenes; no use `docker compose down -v`.
 Render construye el backend desde `backend/Dockerfile`; no ejecuta Compose.
 
 
-Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](INSTRUCTIVO_EXPO_RENDER.md). Expo Web fue reportado funcionando con Render; las pruebas físicas Android/iOS y la persistencia siguen pendientes.
 
 El dashboard administrativo presenta total, categorías, estados y disponibilidad de primera respuesta. El plazo de 72 horas es provisional; no hay festivos corporativos configurados por defecto. Consulte [fórmulas y limitaciones](README_INTEGRACION_FALCON.md#fases-14-y-15-indicadores-de-reportes).

@@ -2,10 +2,9 @@
 
 [Índice principal](README.md) · [Guía Render](README_RENDER_FALCON.md) · [Manual técnico](docs/MANUAL_TECNICO_FALCON.md)
 
-Este documento describe el contenido propuesto de `release/falcon-etapas-6-7` y
-su PR hacia `integration/falcon-unified-api`. La presencia de esta guía no
-demuestra por sí sola que el PR ya se haya fusionado: comprueba su estado y el
-HEAD remoto antes de usar la rama canónica.
+Este documento describe las etapas integradas en `integration/falcon-unified-api`.
+Comprueba el HEAD remoto antes de usarla: la rama conectada a Render puede ser
+diferente y debe verificarse con Emiliano.
 
 ## Siete etapas y trazabilidad
 
@@ -86,7 +85,7 @@ No modificar migraciones ya aplicadas. `db:seed` es exclusivo de desarrollo aisl
 - **Pendiente:** probar el inicializador externo sobre una base demo Render real. La capa
   gratuita no ofrece shell ni jobs puntuales. La configuración de un salto del
   proxy tiene pruebas simuladas; su topología y límite deben validarse en Render
-  antes de exponer la demo. El estado de un despliegue Render existente no se ha verificado en esta revisión. En Web,
+  antes de exponer la demo. Posteriormente Emiliano confirmó el servicio Render activo en `integration/falcon-unified-api` y la migración 005 aplicada a `falcon_render_demo`; proxy y TLS internos no han sido auditados por separado. En Web,
   la sesión vive sólo en memoria y opera en línea mediante la API sin cola ni
   SQLite offline. Edge mostró EN LÍNEA y PDF HTTP 200 con sesión simulada y
   backend sintético aislado; no sustituye las pruebas físicas.
@@ -203,7 +202,7 @@ actuales. Revisar actualizaciones compatibles del SDK 57/fingerprint y
 TypeScript-ESLint antes de producción; no procesar repositorios o patrones no
 confiables en herramientas de construcción mientras persista el aviso.
 
-El cliente acepta HTTPS con dominio válido y HTTP local con IPv4 privada y puerto. Las pruebas automatizadas verifican validación de URL, timeout y Bearer; la conectividad real con Render y dispositivos físicos sigue pendiente.
+El cliente acepta HTTPS con dominio válido y HTTP local con IPv4 privada y puerto. Las pruebas automatizadas verifican validación de URL, timeout y Bearer; Expo Web fue reportado funcionando con Render; las pruebas físicas y de persistencia siguen pendientes.
 
 Consulta npm de esta revisión, sin instalar cambios: `expo@57.0.34` declara
 `@expo/fingerprint ^0.20.17`, cuya versión 0.20.17 aún declara `minimatch
@@ -236,7 +235,7 @@ El filtro «En revisión» consulta ambos códigos por separado y combina la pri
 
 ## Fase 12: categorías de reportes
 
-La migración 005 agrega Comedor, Responsabilidad social, Servicios internos, Liderazgo y trato y Condiciones laborales. Conserva las categorías previas y sus referencias históricas. Los reportes nuevos en el frontend actualizado sólo ofrecen categorías nuevas confirmadas por la API; si el catálogo está incompleto, se informa al usuario. La API sigue aceptando los códigos anteriores para clientes existentes. Aplicar 005 antes de distribuir el frontend actualizado; no se reclasifican reportes. La selección y los PDF en dispositivos físicos siguen pendientes de validación.
+La migración 005 agrega Comedor, Responsabilidad social, Servicios internos, Liderazgo y trato y Condiciones laborales. Conserva las categorías previas y sus referencias históricas. Los reportes nuevos en el frontend actualizado sólo ofrecen categorías nuevas confirmadas por la API; si el catálogo está incompleto, se informa al usuario. La API sigue aceptando los códigos anteriores para clientes existentes. Se debe aplicar 005 antes de distribuir el frontend actualizado en cada entorno; Emiliano confirmó su aplicación en la demo Render el 30 de noviembre de 2026. No se reclasifican reportes. La selección y los PDF en dispositivos físicos siguen pendientes de validación.
 
 ## Seguimiento de reportes
 
@@ -247,3 +246,18 @@ Los folios conservan el formato existente. Ante una colisión de su restricción
 El backend entrega al administrador el total de filas de `quejas`, los conteos por categoría original y los cuatro estados internos; la vista agrupa `UNDER_REVIEW` y `RESOLVED` en «En revisión». La fecha de primera respuesta no existe como dato verificable: se muestra «Sin datos suficientes», sin confundirla con actualización o resolución.
 
 El plazo provisional de 72 horas parte de `creado_en`, cuenta lunes a viernes de 09:00 a 18:00 en `America/Mexico_City` y excluye las fechas configuradas en `FALCON_BUSINESS_HOLIDAYS` como lista separada por comas (`YYYY-MM-DD`). Sin calendario aprobado, la lista queda vacía. Se cuentan casos sin cierre formal, incluido `RESOLVED`; al instante del vencimiento aún están dentro del plazo. No es una medición definitiva de cumplimiento de SLA. Los cálculos de fechas usan un reloj inyectable y las estadísticas no se guardan en SQLite. Pruebas físicas pendientes.
+
+**Pendientes:** el cálculo actual recorre días de forma síncrona y tiene un hallazgo de rendimiento; la optimización aún no está integrada en este HEAD. `compose.yaml`, su variante local y `render.yaml` no transmiten automáticamente `FALCON_BUSINESS_HOLIDAYS` a la API. No hay calendario corporativo confirmado. La fecha de primera respuesta no se registra de forma verificable.
+
+## Estado de fases posteriores
+
+| Fase | Implementado | Evidencia y límites |
+| --- | --- | --- |
+| 9 | Coordinación offline y protocolo de recuperación | Pruebas automáticas; reapertura, persistencia en teléfono y A/B/C físicas pendientes. |
+| 10 | Seed idempotente sintético | Integración PostgreSQL temporal previamente aprobada; no usar datos reales. |
+| 11 | Tres etiquetas visibles sobre cuatro estados | Pruebas automáticas; exportación física doble pendiente. |
+| 12 | Cinco categorías aditivas, migración 005 | PostgreSQL temporal previamente aprobado; estado de 005 en Render desconocido. |
+| 13 | Folios, seguimiento y reconexión | Pruebas automáticas; historial completo y notas internas no implementados; paginación sin instantánea. |
+| 14–15 | Dashboard agregado y 72 horas hábiles | PostgreSQL temporal y calendario probados; plazo provisional, rendimiento y pruebas físicas pendientes. |
+
+La integración conserva atribuciones de Ara, Emiliano y Antonio en los commits y en la tabla anterior. La validación automatizada no sustituye pruebas físicas ni confirma el estado de Render.

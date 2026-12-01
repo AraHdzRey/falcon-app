@@ -2,7 +2,7 @@
 
 [Índice principal](../README.md) · [Demo y Docker](../README_DEMO_FALCON.md) · [Render](../README_RENDER_FALCON.md)
 
-**Versión:** integración etapas 1–7. Este manual describe pantallas existentes; las pruebas físicas Android/iOS y A/B/C siguen pendientes. Para instalar el entorno consulte la [guía de demo](../README_DEMO_FALCON.md).
+**Versión:** etapas 1–7 y fases 9–15 en la rama canónica. Es una demostración académica; las pruebas físicas Android/iOS, persistencia y A/B/C siguen pendientes. Para instalar el entorno consulte la [guía de demo](../README_DEMO_FALCON.md).
 
 ## Acceso y navegación
 
@@ -12,18 +12,24 @@
 
 ## Colaborador
 
-- **Directorio:** abra Directorio, busque por nombre o área y seleccione un colaborador para ver su perfil público. Desde su cuenta acceda a su propio perfil.
-- **Noticias:** abra Noticias, consulte la lista, busque por texto y seleccione una noticia para ver su detalle.
-- **Falcón te escucha:** abra el módulo y seleccione **Nuevo reporte**. Elija tipo, categoría y gravedad; escriba asunto y descripción y envíelo. El remitente se obtiene de la sesión: no se aceptan nuevos reportes anónimos. Guarde el folio mostrado.
-- En **Mis casos** consulte sus reportes y el seguimiento permitido; la búsqueda por folio está sujeta a autorización. Otros colaboradores no deben acceder a sus casos.
+1. En **Inicio**, abra **Mi perfil** para consultar su información; regrese con el control de Inicio.
+2. Abra **Directorio**, busque por nombre o área y seleccione un colaborador para consultar su perfil público. El correo puede estar oculto según la configuración autorizada.
+3. Abra **Noticias**, escriba un término de búsqueda si lo necesita y seleccione una tarjeta para leer su detalle.
+4. Con conexión activa, abra **Falcón te escucha** y pulse **Nuevo reporte**. Elija tipo, categoría y gravedad, escriba asunto y descripción y envíelo. El remitente procede de su sesión; los nuevos reportes no son anónimos.
+5. Guarde el folio mostrado. Entre en **Mis casos** para consultar sus reportes; utilice la búsqueda por folio para ver el seguimiento permitido. La API restringe la consulta a sus propios casos.
 
 ## Editor de Noticias y administrador autorizado
 
 El editor autorizado y el administrador pueden crear, editar y retirar Noticias mediante las opciones del módulo; la API comprueba el rol. En Android/iOS la creación admitida puede quedar en outbox cuando no hay conexión; en Web requiere conexión y no se guarda una cola offline.
 
+1. Abra **Noticias** y utilice la opción para crear una noticia; escriba título y contenido y pulse **Publicar**.
+2. Para modificar una noticia, abra su detalle, pulse **Editar**, cambie los datos y elija **Guardar cambios**. La opción de retirar está disponible para los roles editoriales autorizados.
+
 El administrador autorizado dispone de un dashboard con indicadores agregados y accesos a Noticias, buzón, directorio y perfil. En Falcón te escucha puede crear sus propios reportes o abrir la bandeja general, filtrar, seleccionar un caso, actualizar estado y gravedad oficial y registrar notas permitidas. El rol se asigna expresamente: pertenecer a TI no abre automáticamente la bandeja.
 
 Para exportar, pulse **Exportar PDF** en la bandeja o **Descargar ficha PDF** en un caso. La API comprueba sesión y permisos vigentes. En Web se descarga en el navegador; en iOS/Android se abre la hoja de compartir con un archivo temporal. No comparta PDF confidenciales con destinatarios no autorizados.
+
+Para gestionar reportes, abra **Falcón te escucha → Bandeja general**, aplique los filtros necesarios y seleccione un caso. En el detalle actualice el estado, la gravedad oficial o la respuesta visible y guarde los cambios. El administrador también dispone de **Nuevo reporte** y **Mis casos** para sus propios reportes.
 
 ## Conexión, errores y salida
 
@@ -35,7 +41,7 @@ Para exportar, pulse **Exportar PDF** en la bandeja o **Descargar ficha PDF** en
 La atención, clasificación, escalamiento y protección de colaboradores requieren acuerdos empresariales; la interfaz no sustituye esos procedimientos.
 
 
-## Administración y auditoría (propuesta de Fase 8)
+## Administración y auditoría
 
 1. Con una cuenta administradora, entra en **Más → Administrar colaboradores** para consultar, crear, editar, desactivar o reactivar cuentas. Confirma los cambios de rol; una sesión afectada deberá iniciar nuevamente.
 2. Un administrador o auditor puede entrar en **Más → Auditoría**. El auditor ve sólo eventos técnicos sin identidades ni detalles privados. Trabajar en TI no concede acceso por sí mismo.
@@ -51,6 +57,8 @@ El buzón muestra «Caso abierto», «En revisión» y «Cerrado». Un caso aten
 En FALCÓN te escucha, abre **Mis casos** para consultar tus reportes y su respuesta visible. Si hay más de 50, utiliza Anterior y Siguiente. Al recuperar la conexión se actualiza la lista; también puedes pulsar Recargar. El seguimiento por folio solo muestra tus propios reportes.
 
 
-Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). Expo Web fue reportado funcionando con Render; las pruebas físicas Android/iOS y la persistencia siguen pendientes.
 
 En el panel administrativo, el total y las categorías resumen los reportes existentes. «En revisión» incluye casos atendidos pendientes de cierre formal. La primera respuesta muestra «Sin datos suficientes» cuando no se registró su fecha. El plazo de 72 horas es provisional: cuenta lunes a viernes de 09:00 a 18:00 en Ciudad de México, sin festivos hasta que se configure el calendario aprobado. No representa cumplimiento definitivo de un SLA.
+
+Para usar el dashboard, inicie sesión como administrador y abra Inicio. Puede actualizar indicadores y usar los accesos a Noticias, Falcón te escucha, Directorio y Mi perfil. Si falta conexión o la sesión expiró, siga el aviso mostrado y vuelva a intentar cuando corresponda.
