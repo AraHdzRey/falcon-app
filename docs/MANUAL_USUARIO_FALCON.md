@@ -57,7 +57,7 @@ El buzón muestra «Caso abierto», «En revisión» y «Cerrado». Un caso aten
 En FALCÓN te escucha, abre **Mis casos** para consultar tus reportes y su respuesta visible. Si hay más de 50, utiliza Anterior y Siguiente. Al recuperar la conexión se actualiza la lista; también puedes pulsar Recargar. El seguimiento por folio solo muestra tus propios reportes.
 
 
-Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). La conexión real con Render y las pruebas físicas Android/iOS siguen pendientes.
+Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructivo de Expo y Render](../INSTRUCTIVO_EXPO_RENDER.md). Expo Web fue reportado funcionando con Render; las pruebas físicas Android/iOS y la persistencia siguen pendientes.
 
 En el panel administrativo, el total y las categorías resumen los reportes existentes. «En revisión» incluye casos atendidos pendientes de cierre formal. La primera respuesta muestra «Sin datos suficientes» cuando no se registró su fecha. El plazo de 72 horas es provisional: cuenta lunes a viernes de 09:00 a 18:00 en Ciudad de México, sin festivos hasta que se configure el calendario aprobado. No representa cumplimiento definitivo de un SLA.
 
