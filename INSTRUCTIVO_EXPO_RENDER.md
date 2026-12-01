@@ -21,6 +21,22 @@ EXPO_PUBLIC_API_URL=https://falcon-api-demo.onrender.com
 
 Para una API en la PC, sustituye la URL por `http://<IPv4-privada-actual>:3000`, sin corchetes; para Web en la misma PC puede usarse `http://127.0.0.1:3000`. La IP privada debe ser accesible desde el teléfono. La URL no admite rutas, consultas ni credenciales. Las variables `EXPO_PUBLIC_` se incluyen en la aplicación: no coloques secretos. Opcionalmente configura `EXPO_PUBLIC_API_TIMEOUT_MS` entre 1000 y 180000 milisegundos; por defecto HTTPS espera 75000 y HTTP local 5000. No se reintentan automáticamente escrituras; si venció el tiempo, comprueba el resultado antes de volver a enviar.
 
+Como alternativa a editar `.env`, desde `frontend` puedes definir la URL para la sesión PowerShell actual. Para una API local disponible en la red:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL = Read-Host 'URL HTTP de la API con IPv4 privada y puerto'
+npx expo start -c
+```
+
+Escribe la dirección real de la PC cuando se solicite. No uses `127.0.0.1` en el teléfono: apunta al propio teléfono. Para Render, desde `frontend`, el ejemplo solicitado por el equipo es:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL = 'https://falcon-api-demo.onrender.com'
+npx expo start -c
+```
+
+Confirma primero con Emiliano que la dirección y el servicio corresponden a la demo. La URL no es un secreto; nunca pongas contraseñas o JWT en ella.
+
 ## 3. Abrir Expo
 
 Desde `frontend`:
@@ -37,6 +53,8 @@ npx expo start --web
 
 Web funciona en línea, sin outbox SQLite offline. Android/iOS mantienen el modo offline existente para operaciones admitidas; su prueba física con esta configuración está pendiente.
 
+En **Android**, abre el QR desde Expo Go compatible. En **iOS**, abre el QR con la cámara y confirma que existe una versión de Expo Go compatible para el dispositivo; la compatibilidad física aún no se ha comprobado. Para detener Metro o Web, vuelve a su consola y pulsa `Ctrl+C`. Si la API es local, deténla por separado con el procedimiento Docker indicado abajo.
+
 ## 4. Alternativa: Docker con PostgreSQL local
 
 Desde la raíz, prepara en la sesión PowerShell `FALCON_DOCKER_DB_PASSWORD`, `FALCON_DOCKER_JWT_SECRET` y `FALCON_LOCAL_DB_PASSWORD` mediante entrada oculta según la [guía de demostración](README_DEMO_FALCON.md#modo-opcional-api-docker-con-postgresql-existente). El primer valor es exigido por Compose aunque no se use en este modo. PostgreSQL debe ser accesible desde Docker mediante `host.docker.internal:5432`; consulta al responsable si no lo es. No cambies la configuración de red de PostgreSQL sin autorización.
@@ -46,10 +64,15 @@ docker compose -f compose.yaml -f compose.local-postgres.yaml up -d --no-deps ap
 docker compose -f compose.yaml -f compose.local-postgres.yaml ps
 curl.exe -i http://127.0.0.1:3000/health
 docker compose -f compose.yaml -f compose.local-postgres.yaml logs --tail 100 api
+```
+
+Se espera HTTP 200 en `/health`. No se ejecutan migraciones ni seed automáticamente sobre `falcon_db`. Al terminar, desde la raíz y con las mismas variables en la sesión, detén sólo la API:
+
+```powershell
 docker compose -f compose.yaml -f compose.local-postgres.yaml stop api
 ```
 
-No se ejecutan migraciones ni seed automáticamente sobre `falcon_db`. `stop` conserva los volúmenes. Para el modo con PostgreSQL aislado consulta la [guía Docker](README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación). Render utiliza `backend/Dockerfile`, no Docker Compose.
+`stop` conserva los volúmenes. Para el modo con PostgreSQL aislado consulta la [guía Docker](README_DEMO_FALCON.md#etapa-7-docker-local-y-render-preparación). Render utiliza `backend/Dockerfile`, no Docker Compose.
 
 ## 5. Problemas frecuentes
 

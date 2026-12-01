@@ -2,10 +2,9 @@
 
 [Índice principal](README.md) · [Guía Render](README_RENDER_FALCON.md) · [Manual técnico](docs/MANUAL_TECNICO_FALCON.md)
 
-Este documento describe el contenido propuesto de `release/falcon-etapas-6-7` y
-su PR hacia `integration/falcon-unified-api`. La presencia de esta guía no
-demuestra por sí sola que el PR ya se haya fusionado: comprueba su estado y el
-HEAD remoto antes de usar la rama canónica.
+Este documento describe las etapas integradas en `integration/falcon-unified-api`.
+Comprueba el HEAD remoto antes de usarla: la rama conectada a Render puede ser
+diferente y debe verificarse con Emiliano.
 
 ## Siete etapas y trazabilidad
 
@@ -247,3 +246,18 @@ Los folios conservan el formato existente. Ante una colisión de su restricción
 El backend entrega al administrador el total de filas de `quejas`, los conteos por categoría original y los cuatro estados internos; la vista agrupa `UNDER_REVIEW` y `RESOLVED` en «En revisión». La fecha de primera respuesta no existe como dato verificable: se muestra «Sin datos suficientes», sin confundirla con actualización o resolución.
 
 El plazo provisional de 72 horas parte de `creado_en`, cuenta lunes a viernes de 09:00 a 18:00 en `America/Mexico_City` y excluye las fechas configuradas en `FALCON_BUSINESS_HOLIDAYS` como lista separada por comas (`YYYY-MM-DD`). Sin calendario aprobado, la lista queda vacía. Se cuentan casos sin cierre formal, incluido `RESOLVED`; al instante del vencimiento aún están dentro del plazo. No es una medición definitiva de cumplimiento de SLA. Los cálculos de fechas usan un reloj inyectable y las estadísticas no se guardan en SQLite. Pruebas físicas pendientes.
+
+**Pendientes:** el cálculo actual recorre días de forma síncrona y tiene un hallazgo de rendimiento; la optimización aún no está integrada en este HEAD. `compose.yaml`, su variante local y `render.yaml` no transmiten automáticamente `FALCON_BUSINESS_HOLIDAYS` a la API. No hay calendario corporativo confirmado. La fecha de primera respuesta no se registra de forma verificable.
+
+## Estado de fases posteriores
+
+| Fase | Implementado | Evidencia y límites |
+| --- | --- | --- |
+| 9 | Coordinación offline y protocolo de recuperación | Pruebas automáticas; reapertura, persistencia en teléfono y A/B/C físicas pendientes. |
+| 10 | Seed idempotente sintético | Integración PostgreSQL temporal previamente aprobada; no usar datos reales. |
+| 11 | Tres etiquetas visibles sobre cuatro estados | Pruebas automáticas; exportación física doble pendiente. |
+| 12 | Cinco categorías aditivas, migración 005 | PostgreSQL temporal previamente aprobado; estado de 005 en Render desconocido. |
+| 13 | Folios, seguimiento y reconexión | Pruebas automáticas; historial completo y notas internas no implementados; paginación sin instantánea. |
+| 14–15 | Dashboard agregado y 72 horas hábiles | PostgreSQL temporal y calendario probados; plazo provisional, rendimiento y pruebas físicas pendientes. |
+
+La integración conserva atribuciones de Ara, Emiliano y Antonio en los commits y en la tabla anterior. La validación automatizada no sustituye pruebas físicas ni confirma el estado de Render.

@@ -22,6 +22,7 @@ En el panel del servicio, sin publicar valores:
 | `CORS_ORIGINS` | Orígenes web autorizados, separados por comas; no incluye rutas. |
 | `DB_SSL_MODE` | El blueprint usa `disable`: la conexión interna **no está cifrada**. `verify-full` exige una cadena de certificados confiable para Node; no se ha validado en Render. |
 | `FALCON_RENDER_PROXY` | `1` en el blueprint; la hipótesis de un proxy debe probarse en Render antes de exponer la demo. |
+| `FALCON_BUSINESS_HOLIDAYS` | Variable que lee el backend: fechas `YYYY-MM-DD` separadas por comas. El blueprint actual no la configura ni transmite automáticamente. Sin calendario aprobado el indicador sigue provisional. |
 
 No subas archivos `.env`, URL con credenciales, contraseñas ni tokens. La base `falcon_render_demo` es distinta de `falcon_db` local. La plantilla bloquea inicialmente el acceso externo con `ipAllowList: []`.
 
@@ -45,6 +46,10 @@ No subas archivos `.env`, URL con credenciales, contraseñas ni tokens. La base 
 
    Pide host externo exacto, URL externa completa oculta, contraseña sintética y confirmación `AUTORIZAR_DEMO`. Verifica hostname, certificado TLS, identidad y base vacía; aplica 001–005 y datos sintéticos en una transacción, y verifica conteos. Esta inserción demo ocurre solo al ejecutar expresamente el inicializador; el arranque del servicio no ejecuta migraciones ni seed. Si falla, detente; no difundas la URL. Para nuevos cambios posteriores usa migraciones incrementales revisadas: este inicializador **no** se debe repetir sobre una base con tablas. No hay un procedimiento de actualización remota posterior validado todavía.
 3. En Render, retira inmediatamente la regla temporal y comprueba que el acceso externo quede restringido. No se requiere abrir PostgreSQL local.
+
+### Actualización de una base existente
+
+El inicializador anterior exige una base vacía y **no** es un actualizador incremental. Coordina con Emiliano la comprobación del servicio y de la migración 005, la identidad de la base, un respaldo recuperable y el acceso TLS. Si 005 falta, primero hay que preparar y probar en una copia aislada un procedimiento que aplique únicamente esa migración y registre el resultado de manera transaccional. No hay un comando incremental remoto validado para copiar y pegar en este repositorio; no ejecutes el inicializador sobre una base existente. Tras una operación autorizada, verificar el catálogo y retirar el acceso externo temporal.
 
 ## 4. Comprobar el servicio
 

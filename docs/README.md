@@ -11,6 +11,7 @@ la guía correspondiente.
 | Necesito... | Documento |
 | --- | --- |
 | Levantar el sistema completo y preparar una demostración | [`../README_DEMO_FALCON.md`](../README_DEMO_FALCON.md) |
+| Configurar Expo SDK 57 con Render o Docker local | [`../INSTRUCTIVO_EXPO_RENDER.md`](../INSTRUCTIVO_EXPO_RENDER.md) |
 | Consultar el cierre histórico de Fase 1.1 | [`phases/README_PHASE_1_1.md`](phases/README_PHASE_1_1.md) |
 | Entender la evolución del proyecto | [`phases/README.md`](phases/README.md) |
 | Entender la arquitectura local | [`architecture/LOCAL_API_ARCHITECTURE.md`](architecture/LOCAL_API_ARCHITECTURE.md) |
@@ -57,7 +58,7 @@ para trazabilidad, pero no sustituyen Swagger ni `/openapi.json`.
 | [`audit/FALCON_ENDPOINT_MATRIX.md`](audit/FALCON_ENDPOINT_MATRIX.md) | REFERENCIA | Matriz de endpoints de ramas antiguas y Fases 0.9/1.0; no incluye los módulos completos de Fase 1.1. |
 | [`audit/FALCON_SERVICE_CONNECTIONS.md`](audit/FALCON_SERVICE_CONNECTIONS.md) | REFERENCIA | Compara puertos y conexiones históricas, incluido el experimento aislado de noticias. |
 | [`collaboration/README_DATABASE_ADAPTATION_GUIDE.md`](collaboration/README_DATABASE_ADAPTATION_GUIDE.md) | ACTUAL | Guía para adaptar ramas, tablas y módulos anteriores al modelo canónico sin duplicar arquitectura. |
-| [`database/DATABASE_MODEL.md`](database/DATABASE_MODEL.md) | HISTÓRICO | Inventario histórico de las migraciones 001–003; consulta también 004 en el manual técnico. |
+| [`database/DATABASE_MODEL.md`](database/DATABASE_MODEL.md) | HISTÓRICO | Inventario histórico de 001–003; consulta 001–005 en el manual técnico actual. |
 | [`database/DUMMY_DATA.md`](database/DUMMY_DATA.md) | ACTUAL | Describe el dataset sintético, su privacidad y el uso seguro de `DEMO_PASSWORD`. |
 | [`database/FALCON_DATABASE_AUDIT.md`](database/FALCON_DATABASE_AUDIT.md) | HISTÓRICO | Auditoría del 14-11-2026 previa a la migración 003; sus brechas ya no definen el estado actual. |
 | [`database/PHASE_1_0_DATABASE_REPORT.md`](database/PHASE_1_0_DATABASE_REPORT.md) | HISTÓRICO | Reporte de implementación y validación de la base reproducible de Fase 1.0. |
@@ -67,7 +68,7 @@ para trazabilidad, pero no sustituyen Swagger ni `/openapi.json`.
 | [`phases/README.md`](phases/README.md) | ACTUAL | Índice histórico de fases y pendientes físicos. |
 | [`phases/README_PHASE_0_9.md`](phases/README_PHASE_0_9.md) | HISTÓRICO | Cierre de arquitectura local, autenticación y offline-first heredados por fases posteriores. |
 | [`phases/README_PHASE_1_0.md`](phases/README_PHASE_1_0.md) | HISTÓRICO | Cierre de migraciones, seeds y base reproducible heredados por Fase 1.1. |
-| [`phases/README_PHASE_1_1.md`](phases/README_PHASE_1_1.md) | ACTUAL | Descripción de la fase vigente y de la API modular unificada. |
+| [`phases/README_PHASE_1_1.md`](phases/README_PHASE_1_1.md) | HISTÓRICO | Descripción de la Fase 1.1; consulta la integración actual para cambios posteriores. |
 | [`testing/OFFLINE_RECOVERY_TEST.md`](testing/OFFLINE_RECOVERY_TEST.md) | PENDIENTE DE VALIDACIÓN | Procedimiento de caída y recuperación; la lógica automática pasó, pero falta la ejecución física. |
 | [`testing/README_THREE_DEVICE_PHYSICAL_TEST.md`](testing/README_THREE_DEVICE_PHYSICAL_TEST.md) | PENDIENTE DE VALIDACIÓN | Protocolo principal A/B/C; no constituye evidencia de una prueba física aprobada. |
 | [`testing/THREE_DEVICE_SYNC_TEST.md`](testing/THREE_DEVICE_SYNC_TEST.md) | PENDIENTE DE VALIDACIÓN | Registro resumido de sincronización A/B/C, todavía sin dispositivos ejecutados. |

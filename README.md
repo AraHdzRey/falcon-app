@@ -1,6 +1,6 @@
 # Proyecto FALCÓN
 
-FALCÓN es una aplicación para comunicación interna: directorio, perfiles, Noticias, reportes identificados y un panel administrativo. Consulta la rama oficial antes de preparar una demo.
+FALCÓN es una demostración académica de comunicación interna con directorio, perfiles, Noticias, reportes identificados y panel administrativo. No es una implementación empresarial productiva. Consulta la rama oficial antes de preparar una demo.
 
 ## Funciones y arquitectura
 
@@ -33,13 +33,13 @@ Tres capas: **Expo/React Native SDK 57 → API Express/TypeScript → PostgreSQL
 
 ## Documentación
 
-- [Expo SDK 57, Render y Docker local](INSTRUCTIVO_EXPO_RENDER.md)
-- [Guía del equipo](README_EQUIPO_FALCON.md)
-- [Guía de demostración y Docker](README_DEMO_FALCON.md)
-- [Integración, pruebas y pendientes](README_INTEGRACION_FALCON.md)
-- [Guía de Render](README_RENDER_FALCON.md)
-- [Manual técnico](docs/MANUAL_TECNICO_FALCON.md)
-- [Manual de usuario](docs/MANUAL_USUARIO_FALCON.md)
-- [Índice de toda la documentación](docs/README.md)
+- [Expo SDK 57, Render y Docker local](INSTRUCTIVO_EXPO_RENDER.md): instalación y conexión del cliente.
+- [Guía del equipo](README_EQUIPO_FALCON.md): organización, arquitectura y colaboración.
+- [Guía de demostración y Docker](README_DEMO_FALCON.md): preparación local y modalidades Docker.
+- [Integración, pruebas y pendientes](README_INTEGRACION_FALCON.md): fases, atribuciones y evidencia.
+- [Guía de Render](README_RENDER_FALCON.md): configuración propuesta y limitaciones de despliegue.
+- [Manual técnico](docs/MANUAL_TECNICO_FALCON.md): componentes, contratos, permisos y operación.
+- [Manual de usuario](docs/MANUAL_USUARIO_FALCON.md): uso de pantallas según el rol.
+- [Índice de toda la documentación](docs/README.md): mapa de guías vigentes e históricas.
 
 Swagger y OpenAPI están disponibles en `/docs` y `/openapi.json` cuando la API está activa. Pruebas físicas Android/iOS y A/B/C, conectividad HTTPS real y validación real de Render siguen pendientes.

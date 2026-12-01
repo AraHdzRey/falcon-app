@@ -9,7 +9,7 @@ Este documento explica de forma directa cómo trabajar en Proyecto FALCÓN.
 Antes de modificar código, base de datos, frontend o backend, leer este archivo completo.
 
 > [!IMPORTANT]
-> Para el estado de las siete etapas, pruebas y pendientes consulta
+> Para el estado de las etapas 1–7 y fases 9–15, pruebas y pendientes consulta
 > [README_INTEGRACION_FALCON.md](README_INTEGRACION_FALCON.md). La integración
 > se revisa mediante PR hacia `integration/falcon-unified-api`; comprueba el
 > HEAD remoto antes de iniciar trabajo nuevo.
@@ -36,7 +36,7 @@ seed automáticamente sobre `falcon_db`. Render está preparado, no validado ni
 desplegado por esta entrega. En Web se usa la API en línea y la sesión sólo vive
 en memoria; Android/iOS conservan SQLite, outbox y SecureStore. El PDF exige JWT
 y permisos vigentes. Las pruebas físicas y las decisiones empresariales del
-buzón siguen pendientes. Consulte también el [manual de usuario](docs/MANUAL_USUARIO_FALCON.md).
+buzón siguen pendientes. Las 72 horas del dashboard son provisionales; el calendario corporativo y la optimización de rendimiento están pendientes. Consulte también el [manual de usuario](docs/MANUAL_USUARIO_FALCON.md).
 
 ---
 

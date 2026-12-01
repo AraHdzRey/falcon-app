@@ -2,8 +2,8 @@
 
 [Índice principal](../README.md) · [Demo y Docker](../README_DEMO_FALCON.md) · [Render](../README_RENDER_FALCON.md)
 
-**Versión:** integración etapas 1–7 · **Alcance:** desarrollo y demo con datos sintéticos.
-La rama canónica es `integration/falcon-unified-api`; compruebe el PR antes de asumir que esta entrega ya fue fusionada. La guía histórica solicitada `FALCON_Manual_Instalacion_Paso_a_Paso_Equipo(2).docx` no se encontró; no se usó como fuente.
+**Versión:** etapas 1–7 y fases 9–15 · **Alcance:** desarrollo y demo académica con datos sintéticos, no producción empresarial.
+La rama canónica es `integration/falcon-unified-api`; verifique su HEAD antes de preparar el entorno. La guía histórica solicitada `FALCON_Manual_Instalacion_Paso_a_Paso_Equipo(2).docx` no se encontró; no se usó como fuente.
 
 ## Arquitectura
 
@@ -28,9 +28,9 @@ En Windows instale Git, Node 24/npm 11, PostgreSQL 18 o Docker Desktop y Expo Go
 
 La API está en `backend/src`, con Swagger `/docs`, OpenAPI `/openapi.json`, salud `/health` y `/health/db`. Se ejecuta con `npm run dev` o `npm run build` seguido de `npm start`. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` de al menos 64 caracteres, `HOST`, `PORT` y `CORS_ORIGINS`; `DATABASE_URL` es alternativa. El cliente usa `EXPO_PUBLIC_API_URL`, sin credenciales de BD; admite HTTPS con dominio o HTTP con IPv4 privada y puerto. El timeout predeterminado es 75 s para HTTPS y 5 s local, configurable con `EXPO_PUBLIC_API_TIMEOUT_MS` (1000–180000 ms). La conexión real con Render requiere validación.
 
-`001_auth.sql` crea identidad y roles; `002_offline_sync.sql`, Noticias y sincronización; `003_complaints_audit.sql`, quejas y auditoría; `004_falcon_te_escucha.sql` amplía el buzón sin borrar ni reasignar históricos; `005_complaint_categories.sql` agrega las categorías nuevas. No edite migraciones aplicadas. Ejecute `npm run db:migrate` únicamente en la base autorizada. El seed normal puede sobrescribir datos: úselo sólo en un entorno desechable con autorización.
+`001_auth.sql` crea identidad y roles; `002_offline_sync.sql`, Noticias y sincronización; `003_complaints_audit.sql`, quejas y auditoría; `004_falcon_te_escucha.sql` amplía el buzón sin borrar ni reasignar históricos; `005_complaint_categories.sql` agrega las categorías nuevas. No edite migraciones aplicadas. Ejecute `npm run db:migrate` únicamente en la base autorizada. El seed de desarrollo busca preservar cuentas, contraseñas, roles y sesiones existentes e inserta fixtures ausentes; úselo únicamente en un entorno de desarrollo sintético y autorizado.
 
-JWT Bearer se verifica junto con cuenta, sesión y rol vigente. Colaboradores consultan directorio, Noticias y sus reportes identificados; `editor_noticias` gestiona Noticias; `administrador` accede al dashboard agregado y bandeja/PDF. Ser TI no concede automáticamente ese rol. La API audita operaciones. La distribución empresarial de acceso al buzón y escalamiento aún requiere aprobación.
+JWT Bearer se verifica junto con cuenta, sesión y rol vigente. Los roles canónicos son `colaborador`, `capital_humano`, `responsable_quejas`, `editor_noticias`, `administrador`, `director` y `auditor`. Colaboradores consultan directorio, Noticias y sus reportes identificados; `editor_noticias` gestiona Noticias; `administrador` accede al dashboard agregado y bandeja/PDF. La API permite leer la lista administrativa de colaboradores también a `capital_humano` y `director`, pero la pantalla actual de gestión se reserva al administrador; las mutaciones requieren administrador. `auditor` accede a eventos técnicos redactados, no a la bandeja de quejas. Ser TI no concede automáticamente permisos. La distribución empresarial de acceso al buzón y escalamiento aún requiere aprobación.
 
 Android/iOS usan SQLite y outbox para operaciones admitidas; las bajas de Noticias se propagan al sincronizar. Web consulta la API en línea y mantiene una vista temporal en memoria, sin cola offline; al recargar debe iniciar sesión. El PDF usa Bearer, no tickets públicos: Web descarga Blob temporal; iOS/Android usan caché privada y compartir. Validación física nativa pendiente.
 
@@ -78,7 +78,7 @@ En backend: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`; en
 Antes de mantenimiento, acuerde respaldo y restauración en una copia aislada; no borre volúmenes ni use `db:reset` sobre bases compartidas. Ante 401 revise sesión; 403, rol vigente; `/health/db` 503, conectividad y configuración sin mostrar contraseñas. Ante fallos Web revise `EXPO_PUBLIC_API_URL`, CORS y conexión. Los ocho avisos moderados de `minimatch` y paquetes transitivos de herramientas constan en la [integración](../README_INTEGRACION_FALCON.md).
 
 
-## Administración y auditoría en revisión (Fase 8)
+## Administración y auditoría (Fase 8)
 
 Las pantallas de Araceli consumen la API existente. El rol `administrador` gestiona colaboradores, roles y cuentas; al cambiar un rol se revocan sesiones existentes. `/admin/audit` ofrece alcance completo al administrador y una lista técnica filtrada y redactada al `auditor`. No se añade un rol `ti`: el área de trabajo no concede permisos. La autorización efectiva siempre se comprueba en la API.
 
@@ -124,3 +124,5 @@ Para instalar Expo SDK 57 y elegir Render o Docker local, consulta el [instructi
 `GET /admin/dashboard` exige JWT y rol administrador y devuelve agregados sin identidades: total, categorías históricas y nuevas, y los cuatro estados. El frontend suma `UNDER_REVIEW + RESOLVED`. La primera respuesta no tiene timestamp verificable y se devuelve como no disponible.
 
 Para el plazo provisional, el servidor cuenta 72 horas desde `creado_en` entre 09:00 y 18:00, lunes a viernes, con zona `America/Mexico_City`; excluye fechas `YYYY-MM-DD` en `FALCON_BUSINESS_HOLIDAYS`, separadas por comas. Un valor inválido produce error; vacío no excluye festivos. Ejemplo sintáctico para pruebas: `FALCON_BUSINESS_HOLIDAYS=2026-12-01`; no representa un festivo aprobado. El vencimiento exacto se considera dentro del plazo. `CLOSED` se excluye, mientras `RESOLVED` permanece activo hasta el cierre formal. No se guarda el resumen en SQLite ni se afirma cumplimiento de SLA. Las pruebas de calendario usan fechas inyectadas; las pruebas físicas quedan pendientes.
+
+La implementación actual recorre días de forma síncrona y tiene un hallazgo de rendimiento pendiente de optimización. Compose y `render.yaml` no transmiten automáticamente `FALCON_BUSINESS_HOLIDAYS`; definirla en la computadora anfitriona no basta para que el contenedor la reciba. No hay un calendario corporativo confirmado. El cambio de cálculo y configuración está fuera de esta actualización documental.
